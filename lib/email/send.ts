@@ -5,7 +5,7 @@ export type SendResult = { ok: true; id: string } | { ok: false; error: string }
 
 // Base address for links inside emails. Set NEXT_PUBLIC_SITE_URL (http://localhost:3000 locally).
 export function siteUrl() {
-  return (process.env.NEXT_PUBLIC_SITE_URL ?? `https://${site.domain}`).replace(/\/$/, "");
+  return (process.env.NEXT_PUBLIC_SITE_URL || `https://${site.domain}`).replace(/\/$/, "");
 }
 
 // Talks to Resend's REST API directly, so there is no new package to install.

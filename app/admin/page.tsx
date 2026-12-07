@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
 import { getAdminContext } from "@/lib/admin/context";
 import { STALE_HOURS, STATUS_ORDER } from "@/lib/admin/constants";
 import { formatDateTime, formatRupiah } from "@/lib/format";
@@ -48,6 +49,7 @@ function href(current: Record<string, string>, override: Record<string, string>)
 }
 
 async function Dashboard({ searchParams }: { searchParams: Search }) {
+  await connection(); // we read the current time below, so this part renders per request
   const sp = await searchParams;
   const { supabase, isOwner, member, who } = await getAdminContext();
 

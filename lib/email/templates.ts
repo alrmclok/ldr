@@ -32,7 +32,7 @@ function layout(heading: string, body: string, button?: { label: string; url: st
   return `<!doctype html><html><body style="margin:0;background:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#222">
 <div style="max-width:520px;margin:0 auto;padding:16px">
 <div style="background:#fff;border-radius:12px;padding:24px">
-<p style="margin:0 0 4px;color:#777;font-size:13px">${esc(site.shortName)} &middot; ${esc(site.event)}</p>
+<p style="margin:0 0 4px;color:#777;font-size:13px">${esc(site.fullName)} &middot; ${esc(site.event)}</p>
 <h1 style="margin:0 0 16px;font-size:20px">${esc(heading)}</h1>
 ${body}
 ${button ? `<p style="margin:24px 0 0"><a href="${esc(button.url)}" style="display:inline-block;background:#e8647c;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">${esc(button.label)}</a></p>` : ""}
