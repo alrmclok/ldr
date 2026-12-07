@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { getAdminContext } from "@/lib/admin/context";
 import { buildInitial } from "@/lib/admin/settings";
 import { AdminHeader } from "../admin-header";
+import { CreateFormButton } from "../create-form-button";
+import { MemberTabs } from "../member-tabs";
 import { SettingsForm } from "./settings-form";
-import { connection } from "next/server";
 
 export default function SettingsPage({
   searchParams,
@@ -55,6 +57,7 @@ async function SettingsInner({ searchParams }: { searchParams: Promise<{ member?
       <AdminHeader who={who} back={{ href: "/admin", label: "Orders" }} />
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-4">
         <h1 className="text-lg font-semibold">Settings{m ? `: ${m.name}` : ""}</h1>
+        <MemberTabs current="settings" memberId={memberId} formId={f?.id} />
 
         {isOwner && members.length > 1 && (
           <nav className="flex flex-wrap gap-2" aria-label="Choose member">
@@ -80,9 +83,10 @@ async function SettingsInner({ searchParams }: { searchParams: Promise<{ member?
             This account is not linked to a member yet. Ask the owner to set it up.
           </p>
         ) : !f ? (
-          <p className="text-sm text-muted">
-            This member has no form yet. The owner needs to create it first.
-          </p>
+          <div className="space-y-2">
+            <p className="text-sm text-muted">There is no form yet. Create it, then fill in the settings.</p>
+            <CreateFormButton memberId={memberId} />
+          </div>
         ) : (
           <SettingsForm key={memberId} initial={buildInitial(m, f)} />
         )}

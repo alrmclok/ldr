@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormPage } from "@/lib/forms/queries";
+import { createClient } from "@/lib/supabase/server";
 import { isFormOpen } from "@/lib/forms/rules";
 import { getStyle, styleVars } from "@/lib/styles";
 import { site } from "@/lib/site";
@@ -30,17 +31,25 @@ function Shell({ children, styleCode }: { children: React.ReactNode; styleCode?:
 
 async function FormContent({ params, searchParams }: Props) {
   const { name } = await params;
-  const { style: styleParam } = await searchParams;
+  const { style: styleParam, preview: previewParam } = await searchParams;
   const data = await getFormPage(name.toLowerCase());
   if (!data) notFound();
 
   const { member, form, products, styleCode } = data;
+  // ?preview=1 only works for a logged-in member (or the owner) of this form; nothing is saved
+  const preview = previewParam === "1" && (await canPreview(member.id));
   const open = isFormOpen(form, new Date());
   // ?style=sage-dots previews a style without touching the database
   const previewStyle = typeof styleParam === "string" ? styleParam : undefined;
 
   return (
     <Shell styleCode={previewStyle ?? styleCode}>
+      {preview && (
+        <p role="status" className="mb-4 rounded-card border border-line bg-label px-3 py-2 text-sm text-label-fg">
+          Preview mode. Nothing here is saved.{open ? "" : " This form is closed to buyers right now."}
+        </p>
+      )}
+
       <header className="mb-5">
         <p className="text-sm text-muted">
           {site.shortName} &middot; {member.name}
@@ -49,8 +58,8 @@ async function FormContent({ params, searchParams }: Props) {
         {form.description && <p className="mt-1 whitespace-pre-line text-muted">{form.description}</p>}
       </header>
 
-      {open ? (
-        <OrderForm form={form} products={products} />
+      {open || preview ? (
+        <OrderForm form={form} products={products} preview={preview} />
       ) : (
         <div className="rounded-card border border-line bg-surface p-6 text-center">
           <h2 className="text-lg font-semibold">This form is closed</h2>
@@ -64,4 +73,15 @@ async function FormContent({ params, searchParams }: Props) {
       )}
     </Shell>
   );
+}
+
+// Row rules decide: a member can read only their own member row, the owner reads all.
+async function canPreview(memberId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { data } = await supabase.from("members").select("id").eq("id", memberId).maybeSingle();
+  return Boolean(data);
 }

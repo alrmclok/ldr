@@ -4,6 +4,8 @@ import { connection } from "next/server";
 import { getAdminContext } from "@/lib/admin/context";
 import type { ProductItem } from "@/lib/admin/products";
 import { AdminHeader } from "../admin-header";
+import { CreateFormButton } from "../create-form-button";
+import { MemberTabs } from "../member-tabs";
 import { ProductManager } from "./product-manager";
 
 export default function ProductsPage({
@@ -53,6 +55,7 @@ async function ProductsInner({ searchParams }: { searchParams: Promise<{ member?
       <AdminHeader who={who} back={{ href: "/admin", label: "Orders" }} />
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-4">
         <h1 className="text-lg font-semibold">Products{memberName ? `: ${memberName}` : ""}</h1>
+        <MemberTabs current="products" memberId={memberId} formId={form?.id} />
 
         {isOwner && members.length > 1 && (
           <nav className="flex flex-wrap gap-2" aria-label="Choose member">
@@ -78,7 +81,10 @@ async function ProductsInner({ searchParams }: { searchParams: Promise<{ member?
             This account is not linked to a member yet. Ask the owner to set it up.
           </p>
         ) : !form ? (
-          <p className="text-sm text-muted">This member has no form yet. The owner needs to create it first.</p>
+          <div className="space-y-2">
+            <p className="text-sm text-muted">There is no form yet. Create it first, then add products.</p>
+            <CreateFormButton memberId={memberId} />
+          </div>
         ) : (
           <ProductManager key={form.id} formId={form.id} products={products} />
         )}

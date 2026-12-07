@@ -1,7 +1,9 @@
 # LDR Pre-Order Form: Design Doc
 
 Booth: **LDR (Lapak Dompet keRing)**
-By Almira. Draft v5, 7 Dec 2026. Code started (steps 1 to 5, 6a and 6b built).
+By Almira. Draft v6, 7 Dec 2026. Code started (steps 1 to 6 built).
+
+**Changes in v6:** question editor built (6c) at `/admin/forms/[id]`: add, edit, reorder, duplicate, delete, required; built-in questions can be renamed but not removed; choice questions have an option editor. Preview mode: `/form/[name]?preview=1` for the logged-in member or owner, works even when the form is closed, never saves an order. Each member creates their own form with a button (the owner can do it for a member). A small tab bar links Settings, Products and Questions.
 
 **Changes in v5:** settings page built (6a): one Save for profile, contact channels, form settings and payment; QRIS uploads straight away. Social media is now a list of accounts per member (Instagram, X / Twitter, TikTok, Facebook, Threads, Bluesky, Other), each with a "buyers can pay / DM me here" tick. Social payment shows every ticked account to the buyer. The single social payment name and link on the form is gone. Product management built (6b, section 7). Step 9 added: a clean template copy for other booths (section 15).
 
@@ -62,6 +64,7 @@ Member accounts are created by the owner by hand (Supabase Auth, email + passwor
 | `/order/[token]` | Order status page and invoice (secret token, not the order id) |
 | `/admin` | Member dashboard: orders |
 | `/admin/settings` | Profile, social accounts, contact channels, form settings, payment setup (owner can pick a member) |
+| `/admin/forms/[id]` | Question editor and link to preview (owner can reach any form) |
 | `/admin/products` | Product management: add, edit, photos, categories, order (owner can pick a member) |
 | `/admin/forms/[id]` | Form builder |
 | `/admin/orders/[id]` | Order detail: items, proof, answers, actions |

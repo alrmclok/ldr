@@ -1,7 +1,7 @@
 # LDR Pre-Order Form: Roadmap
 
 Booth: **LDR (Lapak Dompet keRing)**
-By Almira. Draft v5, 7 Dec 2026 (steps 1 to 5, 6a and 6b built). Design doc: `ldr-preorder-design.md`. New chats start from `ldr-handoff.md`.
+By Almira. Draft v6, 7 Dec 2026 (steps 1 to 6 built). Design doc: `ldr-preorder-design.md`. New chats start from `ldr-handoff.md`.
 
 **Target:** live and tested by mid-January 2027 (assumed), with members testing the week before.
 **Code starts only when Almira says "go code".**
@@ -15,10 +15,10 @@ By Almira. Draft v5, 7 Dec 2026 (steps 1 to 5, 6a and 6b built). Design doc: `ld
 | 3. Payment and invoice | Done, tested |
 | 4. Admin (orders, decisions, CSV) | Done, tested |
 | 5. Emails (Resend) | Built. Domain verified. Delivery test pending (set EMAIL_FROM to the verified domain) |
-| 6a. Settings and payment setup | Built (with social accounts), testing |
-| 6b. Product management and photos | Built, testing |
-| 6c. Question editor and preview | Next |
-| 7. Styles + about pages + landing | Not started |
+| 6a. Settings and payment setup | Done, tested (with social accounts) |
+| 6b. Product management and photos | Done, tested |
+| 6c. Question editor, preview, create form | Built, testing |
+| 7. Styles + about pages + landing | Next |
 | Cleanup SQL | Planned, written just before step 8 |
 | 8. Testing and polish | Not started |
 | 9. Template copy for other booths | Planned, after step 8 |
@@ -61,4 +61,4 @@ Make a clean copy of the app for other booths (one deployment per booth):
 
 - Is mid-January the app-ready date or the form close date?
 - Is PayPal needed at all?
-- Forms are still created by SQL (no "create form" button yet). Needed before members can start alone?
+- Members create their own form with a button (done in 6c). If it fails for a member, run `0006_member_create_form.sql`.

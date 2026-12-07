@@ -11,7 +11,15 @@ import { placeOrder } from "./actions";
 import { ProductPicker } from "./product-picker";
 import { QuestionField } from "./question-field";
 
-export function OrderForm({ form, products }: { form: PublicForm; products: PublicProduct[] }) {
+export function OrderForm({
+  form,
+  products,
+  preview = false,
+}: {
+  form: PublicForm;
+  products: PublicProduct[];
+  preview?: boolean; // members trying their own form: nothing is saved
+}) {
   const router = useRouter();
   const questions = useMemo(() => resolveQuestions(form.questions), [form.questions]);
 
@@ -24,6 +32,7 @@ export function OrderForm({ form, products }: { form: PublicForm; products: Publ
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [previewDone, setPreviewDone] = useState(false);
 
   const lines = products
     .filter((p) => (cart[p.id] ?? 0) > 0)
@@ -67,11 +76,16 @@ export function OrderForm({ form, products }: { form: PublicForm; products: Publ
   function submit(ev: React.FormEvent) {
     ev.preventDefault();
     setFormError(null);
+    setPreviewDone(false);
     const e = validate();
     setErrors(e);
     const firstKey = Object.keys(e)[0];
     if (firstKey) {
       document.getElementById(`q-${firstKey}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (preview) {
+      setPreviewDone(true); // preview never calls placeOrder
       return;
     }
     startTransition(async () => {
@@ -185,6 +199,12 @@ export function OrderForm({ form, products }: { form: PublicForm; products: Publ
           Orders are final once submitted. You will get an order code and a link to follow your order.
         </p>
 
+        {previewDone && (
+          <p role="status" className="mb-3 rounded-card bg-label px-3 py-2 text-sm text-label-fg">
+            Preview only: everything checks out. A real buyer would see the payment screen now. Nothing was saved.
+          </p>
+        )}
+
         {formError && (
           <p role="alert" className="mb-3 rounded-card bg-red-50 px-3 py-2 text-sm text-red-700">
             {formError}
@@ -196,7 +216,7 @@ export function OrderForm({ form, products }: { form: PublicForm; products: Publ
           disabled={pending}
           className="w-full rounded-card bg-primary py-3 text-base font-semibold text-primary-fg disabled:opacity-60"
         >
-          {pending ? "Placing order..." : "Place order"}
+          {pending ? "Placing order..." : preview ? "Try placing the order (preview)" : "Place order"}
         </button>
       </section>
 
