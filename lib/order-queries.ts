@@ -31,6 +31,7 @@ export type OrderData = {
     booth_number: string | null;
     hall: string | null;
     pickup_note: string;
+    social_links: unknown;
   };
   booth: { name: string; style_code: string };
   events: { to_status: string; note_for_buyer: string | null; created_at: string }[];
@@ -70,7 +71,7 @@ export async function getOrderByToken(token: string): Promise<OrderData | null> 
 
   const { data: member, error: memberError } = await db
     .from("members")
-    .select("name, booth_id, booth_number, hall, pickup_note")
+    .select("name, booth_id, booth_number, hall, pickup_note, social_links")
     .eq("id", form.member_id)
     .single();
   if (memberError || !member) throw new Error(`Could not read the member: ${memberError?.message}`);

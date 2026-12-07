@@ -1,5 +1,6 @@
 import { formatRupiah, qrisUrl, safeUrl } from "@/lib/format";
 import type { OrderData } from "@/lib/order-queries";
+import { readSocialLinks, socialLabel } from "@/lib/social";
 import { orderMessage, waLink } from "@/lib/whatsapp";
 import { CopyButton } from "./copy-button";
 import { ProofForm } from "./proof-form";
@@ -99,9 +100,11 @@ export function PaymentCard({ token, data }: { token: string; data: OrderData })
     );
   }
 
-  // social media DM
-  const link = safeUrl(form.social_pay_link);
-  const label = form.social_pay_label || "the booth's social media";
+  // social media DM: every account the member ticked for payment
+  const accounts = readSocialLinks(member.social_links)
+    .filter((l) => l.pay)
+    .map((l) => ({ label: socialLabel(l), href: safeUrl(l.url) }))
+    .filter((a): a is { label: string; href: string } => a.href !== null);
   const text = orderMessage({
     memberName: member.name,
     code: order.order_code,
@@ -114,15 +117,21 @@ export function PaymentCard({ token, data }: { token: string; data: OrderData })
     <Card title="Pay via social media">
       <Amount total={order.total} />
       <p className="mb-3 text-sm">
-        Send {member.name} a message on <strong>{label}</strong> with your order code. They will tell you how to pay.
+        Send {member.name} a message {accounts.length > 1 ? "on any of these accounts" : "on their account"} with your
+        order code. They will tell you how to pay.
       </p>
       <div className="flex flex-col gap-2">
-        {link && (
-          <a href={link} target="_blank" rel="noopener noreferrer" className={buttonCls}>
-            Open {label}
-          </a>
+        {accounts.length === 0 && (
+          <p className="text-muted">The booth has not added a social media account yet. Please contact them.</p>
         )}
-        <CopyButton text={text} label="Copy message with order details" className="w-full py-2.5" />
+        {accounts.map((a) => (
+          <a key={a.href} href={a.href} target="_blank" rel="noopener noreferrer" className={buttonCls}>
+            Open {a.label}
+          </a>
+        ))}
+        {accounts.length > 0 && (
+          <CopyButton text={text} label="Copy message with order details" className="w-full py-2.5" />
+        )}
       </div>
     </Card>
   );

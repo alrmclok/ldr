@@ -2,6 +2,8 @@ import Link from "next/link";
 import { site } from "@/lib/site";
 import { logout } from "./actions";
 
+const nav = "rounded-card border border-line px-3 py-1.5 text-sm";
+
 export function AdminHeader({ who, back }: { who: string; back?: { href: string; label: string } }) {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-surface">
@@ -16,9 +18,21 @@ export function AdminHeader({ who, back }: { who: string; back?: { href: string;
           )}
           <p className="truncate text-xs text-muted">{who}</p>
         </div>
-        <form action={logout}>
-          <button className="rounded-card border border-line px-3 py-1.5 text-sm">Log out</button>
-        </form>
+        <div className="flex shrink-0 items-center gap-2">
+          {!back && (
+            <>
+              <Link href="/admin/products" className={nav}>
+                Products
+              </Link>
+              <Link href="/admin/settings" className={nav}>
+                Settings
+              </Link>
+            </>
+          )}
+          <form action={logout}>
+            <button className={nav}>Log out</button>
+          </form>
+        </div>
       </div>
     </header>
   );

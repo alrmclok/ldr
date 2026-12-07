@@ -1,7 +1,11 @@
 # LDR Pre-Order Form: Design Doc
 
 Booth: **LDR (Lapak Dompet keRing)**
-By Almira. Draft v3, 7 Dec 2026. Code started (steps 1 and 2 built).
+By Almira. Draft v5, 7 Dec 2026. Code started (steps 1 to 5, 6a and 6b built).
+
+**Changes in v5:** settings page built (6a): one Save for profile, contact channels, form settings and payment; QRIS uploads straight away. Social media is now a list of accounts per member (Instagram, X / Twitter, TikTok, Facebook, Threads, Bluesky, Other), each with a "buyers can pay / DM me here" tick. Social payment shows every ticked account to the buyer. The single social payment name and link on the form is gone. Product management built (6b, section 7). Step 9 added: a clean template copy for other booths (section 15).
+
+**Changes in v4:** admin built (mobile-first card list, desktop table, CSV per form and for all). Emails use Resend through its REST API, domain `ldr.alrm.my.id` verified. `ldr.alrm.my.id` is the main address; `lapakdompetkering.alrm.my.id` redirects to it. Builder (step 6) is split into 6a settings and payment setup, 6b products and photos, 6c question editor and preview.
 
 **Changes in v3:** social media belongs to the member (boother), not the buyer form. A member can offer "pay via social media (DM)" as a payment mode next to WhatsApp, QRIS and PayPal. The buyer social media question and order column are removed.
 Roadmap lives in a separate file: `ldr-preorder-roadmap.md`.
@@ -10,7 +14,7 @@ Roadmap lives in a separate file: `ldr-preorder-roadmap.md`.
 
 A pre-order form app for a friend's booth at Comifuro 24 (15-16 May 2027). One booth, around 5 members (could be fewer or more). Each member has their own pre-order form and about page. Buyers pre-order merch, pay in-app (QRIS or PayPal), through WhatsApp, or by messaging the member on social media, and pick up at the booth during the event.
 
-Stack: Next.js on Vercel, Supabase (database, auth, storage). Domain: `ldr.alrm.my.id` (assumed from the booth name, added as a CNAME at Mascitra DNS).
+Stack: Next.js on Vercel, Supabase (database, auth, storage). Email: Resend. Domain: `ldr.alrm.my.id` is the main address (DNS at Mascitra). `lapakdompetkering.alrm.my.id` is added in Vercel and redirects to it (308).
 
 Language: English. Mobile-first, since most buyers open it from a phone.
 
@@ -56,7 +60,9 @@ Member accounts are created by the owner by hand (Supabase Auth, email + passwor
 | `/about/[name]` | Member's page: bio, social links, product highlights, booth number and hall |
 | `/form/[name]` | The pre-order form |
 | `/order/[token]` | Order status page and invoice (secret token, not the order id) |
-| `/admin` | Member dashboard: orders, forms, settings |
+| `/admin` | Member dashboard: orders |
+| `/admin/settings` | Profile, social accounts, contact channels, form settings, payment setup (owner can pick a member) |
+| `/admin/products` | Product management: add, edit, photos, categories, order (owner can pick a member) |
 | `/admin/forms/[id]` | Form builder |
 | `/admin/orders/[id]` | Order detail: items, proof, answers, actions |
 | `/admin/login` | Login |
@@ -72,7 +78,7 @@ Member accounts are created by the owner by hand (Supabase Auth, email + passwor
 5. Payment screen:
    - **In-app (QRIS or PayPal):** show the member's QRIS image or PayPal link and the exact total to send. Then show: sender name (optional), amount sent (typed by buyer, as a double check), payment proof image, optional note.
    - **WhatsApp:** no proof step. Show a "Pay via WhatsApp" button (wa.me link with order code and total prefilled).
-   - **Social media:** no proof step, same idea as WhatsApp. Show the member's social media name with a link, the total, and the order code with a copy button, so the buyer can send it by DM.
+   - **Social media:** no proof step, same idea as WhatsApp. Show every social account the member ticked for payment, each with a link, plus the total and a copy button for a ready message with the order code, so the buyer can send it by DM.
 6. Success screen: order code, downloadable invoice (printable page, "Save as PDF" from the browser), and the live status link.
 7. Optional: a button to send the order details to the member over WhatsApp (wa.me). Pressing it is the buyer's consent to be contacted there.
 
@@ -86,7 +92,7 @@ A buyer who closes the tab can come back through the status link to finish payin
 - Internal note field, for example "paid via WA, checked on [date]".
 - Mark as picked up (useful as a checklist at the event).
 - CSV export per form.
-- Settings: contact channels with consent toggles (email, WhatsApp, social media), booth number and hall, payment setup, pickup days, about page.
+- Settings: social media accounts (several, each can be ticked for payment), contact channels with consent toggles (email, WhatsApp, social media), booth number and hall, payment setup, pickup days, about page.
 - Preview mode: try the form as a buyer. Preview orders are never saved.
 
 ## 7. Form builder and product picker
@@ -114,6 +120,11 @@ One layout for every form, no auto-switching. The personal questions stay Google
 
 **Product rows:** name, price, photo, category, sort order, optional max per order, sold-out toggle.
 
+**Product management (built, 6b):** `/admin/products`.
+- Add products by picking many photos at once: each photo becomes a draft row (name guessed from the file name) with price, category, optional max per order and sold-out. One button saves them all. Photos are compressed in the browser before upload (about 100-200 KB each).
+- Each saved product can be edited, given a new photo, marked sold out or back in stock, moved up or down, or deleted (with a confirm step). Deleting does not change old orders, because orders keep their own copy of name and price.
+- Categories are plain text, picked from existing ones or typed. Category order follows the first product of each category, and the page can move a whole category up or down. Sort is renumbered 10, 20, 30... after every change.
+
 **Conventions, not app logic:**
 - "PO only", freebies and similar are plain wording in the product name or a form note.
 - A linked keychain per gang is one product row per gang.
@@ -126,7 +137,7 @@ One layout for every form, no auto-switching. The personal questions stay Google
 - Payment modes: WhatsApp, social media DM, in-app QRIS and/or PayPal, any combination. If more than one is enabled the buyer chooses.
 - Pickup note shown on the invoice, for example who hands over the merch.
 
-**Open check:** a form cannot be opened until the member's payment setup is complete (QRIS image, PayPal link, WhatsApp number, or social media name and link for each enabled mode, plus booth number and hall).
+**Open check:** a form cannot be opened until the member's payment setup is complete (QRIS image, PayPal link, WhatsApp number, or at least one social account ticked for payment, for each enabled mode, plus booth number and hall).
 
 ## 8. Statuses
 
@@ -147,8 +158,8 @@ Order time = the moment of checkout. If the form was open at that moment, the or
 ## 9. Data model
 
 - **booths**: id, name, slug, style_code
-- **members**: id, booth_id, user_id, name, slug, bio, social links, booth number, hall, contact preferences (email, WhatsApp, other, each with consent flag), pickup note
-- **forms**: id, member_id, title, description, is_open, deadline (nullable), questions (JSON), payment modes, QRIS image path, PayPal link, WhatsApp number, social pay label, social pay link, available pickup days
+- **members**: id, booth_id, user_id, name, slug, bio, social links (several accounts, each with platform, handle, link and a "buyers can pay here" flag), booth number, hall, contact preferences (email, WhatsApp, other, each with consent flag), pickup note
+- **forms**: id, member_id, title, description, is_open, deadline (nullable), questions (JSON), payment modes, QRIS image path, PayPal link, WhatsApp number, available pickup days
 - **products**: id, form_id, name, price, photo path, category, sort, max_per_order, sold_out
 - **orders**: id, form_id, order_code, public_token, buyer name, buyer email, buyer WhatsApp (optional), answers (JSON), items snapshot (name, price, quantity at order time), total, pickup day, payment mode, status, picked_up, internal note, created_at
 - **payment_proofs**: id, order_id, file path, sender name, amount sent, note, uploaded_at
@@ -204,5 +215,15 @@ Setup note: sending from the custom domain needs SPF/DKIM records at Mascitra DN
 - Final product lists per member (one member will send theirs later)
 - Whether the mid-January target is the app-ready date or the form close date
 - Whether PayPal is needed at all, since one member plans WhatsApp payment only
-- Confirm the domain: `ldr.alrm.my.id` or another subdomain
-- Social media payment stores one name and link per form (for example Instagram). Do members need more than one platform?
+- Resolved in v5: members can add several social accounts, and tick any of them for payment.
+
+## 15. Reuse for other booths (step 9)
+
+Plan: one copy of the app per booth (own Vercel project, own Supabase project, own domain and email sender), made from a clean template. This keeps booths isolated and avoids multi-tenant rules.
+
+- **Wipe data:** one SQL script removes orders, proofs, events, email log, test uploads, test members and forms.
+- **Bootstrap:** a small SQL file with placeholders (booth name, slug, style code, owner email) creates the booth row and links the owner.
+- **Migrations** run as they are on a fresh Supabase project.
+- **LDR-specific bits to generalise once:** `lib/site.ts` wording, domain and `EMAIL_FROM` env vars, the `sage-dots` style and default style code, event dates in labels, the `ldr` slug in migration 0002 and `supabase/dev/seed-test-form.sql` (dev only).
+- Rule while building: do not hardcode "LDR" in new code; use `lib/site.ts` or the booth row.
+- Check Supabase and Resend free plan limits (projects, domains) before a second booth.
