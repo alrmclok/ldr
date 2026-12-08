@@ -14,7 +14,12 @@ export function AdminHeader({ who, back }: { who: string; back?: { href: string;
               &larr; {back.label}
             </Link>
           ) : (
-            <p className="font-semibold">{site.shortName} admin</p>
+            <p className="font-semibold">
+              {site.shortName} admin{" "}
+              <Link href="/" className="ml-1 text-xs font-normal text-primary underline">
+                Home
+              </Link>
+            </p>
           )}
           <p className="truncate text-xs text-muted">{who}</p>
         </div>
@@ -28,6 +33,11 @@ export function AdminHeader({ who, back }: { who: string; back?: { href: string;
                 Settings
               </Link>
             </>
+          )}
+          {back && (
+            <Link href="/" className={nav}>
+              Home
+            </Link>
           )}
           <form action={logout}>
             <button className={nav}>Log out</button>

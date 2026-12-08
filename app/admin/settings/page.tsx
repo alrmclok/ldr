@@ -56,7 +56,14 @@ async function SettingsInner({ searchParams }: { searchParams: Promise<{ member?
     <>
       <AdminHeader who={who} back={{ href: "/admin", label: "Orders" }} />
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-4">
-        <h1 className="text-lg font-semibold">Settings{m ? `: ${m.name}` : ""}</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="text-lg font-semibold">Settings{m ? `: ${m.name}` : ""}</h1>
+          {memberId && memberId === member?.id && (
+            <Link href="/admin/style" className="rounded-card border border-line px-3 py-1.5 text-sm">
+              Page style
+            </Link>
+          )}
+        </div>
         <MemberTabs current="settings" memberId={memberId} formId={f?.id} />
 
         {isOwner && members.length > 1 && (

@@ -6,7 +6,8 @@ import { getOrderByToken } from "@/lib/order-queries";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { PAYMENT_LABEL, STATUS_LABEL } from "@/lib/orders";
 import { site } from "@/lib/site";
-import { getStyle, styleVars } from "@/lib/styles";
+import { buildTheme } from "@/lib/styles/overrides";
+import { ThemedShell } from "@/components/themed-shell";
 import { orderMessage, waLink } from "@/lib/whatsapp";
 import { CopyButton } from "./copy-button";
 import { Card, PaymentCard } from "./payment-card";
@@ -78,10 +79,13 @@ async function OrderContent({ params }: { params: Promise<{ token: string }> }) 
   }
 
   return (
-    <div className="themed min-h-dvh" style={styleVars(getStyle(data.booth.style_code))}>
+    <ThemedShell theme={buildTheme(data.booth.style_code, member.style_code, member.style_overrides)}>
       <main className="mx-auto flex max-w-lg flex-col gap-4 px-4 py-6">
         <p className="text-sm text-muted">
-          {site.shortName} &middot; {member.name}
+          <Link href="/" className="inline-block py-1 font-medium text-primary hover:underline">
+            &larr; {site.shortName}
+          </Link>{" "}
+          &middot; {member.name}
         </p>
 
         <Card>
@@ -201,6 +205,6 @@ async function OrderContent({ params }: { params: Promise<{ token: string }> }) 
           </p>
         </Card>
       </main>
-    </div>
+    </ThemedShell>
   );
 }

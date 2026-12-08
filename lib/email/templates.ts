@@ -28,16 +28,25 @@ const esc = (s: string) =>
 
 const pickup = (n: number) => site.pickupDayLabels[n] ?? `Day ${n}`;
 
+// Images live in /public: email-banner.png (3:1) and email-logo.png (1:1). Emails need absolute URLs.
+const assetBase = (process.env.NEXT_PUBLIC_SITE_URL ?? `https://${site.domain}`).replace(/\/+$/, "");
+const BANNER_URL = `${assetBase}/email-banner.png`;
+const LOGO_URL = `${assetBase}/email-logo.png`;
+
 function layout(heading: string, body: string, button?: { label: string; url: string }) {
   return `<!doctype html><html><body style="margin:0;background:#f5f5f5;font-family:Arial,Helvetica,sans-serif;color:#222">
 <div style="max-width:520px;margin:0 auto;padding:16px">
-<div style="background:#fff;border-radius:12px;padding:24px">
+<div style="background:#fff;border-radius:12px;overflow:hidden">
+<img src="${esc(BANNER_URL)}" width="520" height="173" alt="${esc(site.fullName)}" style="display:block;width:100%;max-width:520px;height:auto;border:0">
+<div style="padding:24px">
 <p style="margin:0 0 4px;color:#777;font-size:13px">${esc(site.fullName)} &middot; ${esc(site.event)}</p>
 <h1 style="margin:0 0 16px;font-size:20px">${esc(heading)}</h1>
 ${body}
 ${button ? `<p style="margin:24px 0 0"><a href="${esc(button.url)}" style="display:inline-block;background:#e8647c;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:bold">${esc(button.label)}</a></p>` : ""}
 </div>
-<p style="text-align:center;color:#999;font-size:12px">${esc(site.fullName)}</p>
+</div>
+<p style="text-align:center;margin:16px 0 4px"><img src="${esc(LOGO_URL)}" width="48" height="48" alt="${esc(site.shortName)}" style="border:0;border-radius:10px"></p>
+<p style="text-align:center;color:#999;font-size:12px;margin:0">${esc(site.fullName)}</p>
 </div></body></html>`;
 }
 

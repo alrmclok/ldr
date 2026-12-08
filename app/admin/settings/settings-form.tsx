@@ -8,6 +8,7 @@ import { PLATFORM_INFO, PLATFORM_KEYS, socialLabel } from "@/lib/social";
 import type { Platform, SocialLink } from "@/lib/social";
 import { saveSettings } from "./actions";
 import { QrisUpload } from "./qris-upload";
+import { ProfileCard } from "./profile-card";
 
 const base = "rounded-card border border-line bg-surface px-3 py-2 text-sm";
 const input = `w-full ${base}`;
@@ -112,6 +113,8 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
   ] as const;
 
   return (
+    <div className="space-y-4">
+    <ProfileCard key={initial.memberId} memberId={initial.memberId} memberName={initial.memberName} />
     <form onSubmit={submit} className="space-y-4">
       <Section title="Booth and profile" note="Booth number and hall show on the invoice.">
         <div className="grid grid-cols-2 gap-3">
@@ -350,5 +353,6 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
         </div>
       </div>
     </form>
+    </div>
   );
 }

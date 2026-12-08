@@ -9,7 +9,7 @@ export const defaultStyle: Style = {
     muted: "#7a6f80",
     surface: "#ffffff",
     border: "#eadfd6",
-    primary: "#e8647c",
+    primary: "#c93b55",
     primaryFg: "#ffffff",
     label: "#f9e3e8",
     labelFg: "#2b2230",

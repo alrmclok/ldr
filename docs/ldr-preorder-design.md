@@ -1,7 +1,9 @@
 # LDR Pre-Order Form: Design Doc
 
 Booth: **LDR (Lapak Dompet keRing)**
-By Almira. Draft v6, 7 Dec 2026. Code started (steps 1 to 6 built).
+By Almira. Draft v7, 8 Dec 2026. Code started (steps 1 to 7 built).
+
+**Changes in v7:** step 7 built. New style `frutiger-aero` (glass cards, glossy buttons, bubbles) with three new optional style tokens. Each member can pick a style preset, override single colours and the corner roundness, and add a background image (section 11); edited at `/admin/style`, opened from a "Page style" button on the settings page. The booth landing page `/` and the member page `/about/[name]` are built. Public form and order pages use the member's style. Form and order pages have a home link. Emails show a banner (3:1) and a logo (1:1) from `/public`.
 
 **Changes in v6:** question editor built (6c) at `/admin/forms/[id]`: add, edit, reorder, duplicate, delete, required; built-in questions can be renamed but not removed; choice questions have an option editor. Preview mode: `/form/[name]?preview=1` for the logged-in member or owner, works even when the form is closed, never saves an order. Each member creates their own form with a button (the owner can do it for a member). A small tab bar links Settings, Products and Questions.
 
@@ -30,8 +32,8 @@ Language: English. Mobile-first, since most buyers open it from a phone.
 - Owner account that sees everything
 - Preview mode
 - Emails: order placed, approved, rejected, cancelled
-- Style codes (hardcoded themes per booth)
-- About page per member
+- Style codes (hardcoded presets) plus per-member colour overrides, corner choice and background image
+- About page per member and a booth landing page
 
 **Later (must not block publishing)**
 - Per-product stock limits and auto sold-out
@@ -66,7 +68,7 @@ Member accounts are created by the owner by hand (Supabase Auth, email + passwor
 | `/admin/settings` | Profile, social accounts, contact channels, form settings, payment setup (owner can pick a member) |
 | `/admin/forms/[id]` | Question editor and link to preview (owner can reach any form) |
 | `/admin/products` | Product management: add, edit, photos, categories, order (owner can pick a member) |
-| `/admin/forms/[id]` | Form builder |
+| `/admin/style` | Page style: preset, colour overrides, corners, background image, live preview (own member only; button on the settings page) |
 | `/admin/orders/[id]` | Order detail: items, proof, answers, actions |
 | `/admin/login` | Login |
 
@@ -161,7 +163,7 @@ Order time = the moment of checkout. If the form was open at that moment, the or
 ## 9. Data model
 
 - **booths**: id, name, slug, style_code
-- **members**: id, booth_id, user_id, name, slug, bio, social links (several accounts, each with platform, handle, link and a "buyers can pay here" flag), booth number, hall, contact preferences (email, WhatsApp, other, each with consent flag), pickup note
+- **members**: id, booth_id, user_id, name, slug, bio, social links (several accounts, each with platform, handle, link and a "buyers can pay here" flag), booth number, hall, contact preferences (email, WhatsApp, other, each with consent flag), pickup note, style code (nullable, empty means use the booth's), style overrides (JSON of checked values only)
 - **forms**: id, member_id, title, description, is_open, deadline (nullable), questions (JSON), payment modes, QRIS image path, PayPal link, WhatsApp number, available pickup days
 - **products**: id, form_id, name, price, photo path, category, sort, max_per_order, sold_out
 - **orders**: id, form_id, order_code, public_token, buyer name, buyer email, buyer WhatsApp (optional), answers (JSON), items snapshot (name, price, quantity at order time), total, pickup day, payment mode, status, picked_up, internal note, created_at
@@ -181,18 +183,26 @@ Email is the first-pick channel; WhatsApp is optional.
 | Order placed | Member | New order notification, link to admin order |
 | Approved / Rejected / Cancelled | Buyer | New status, member's note, status link |
 
+Every email has the booth banner (`public/email-banner.png`, 3:1) at the top of the card and the logo (`public/email-logo.png`, 1:1) at the bottom, loaded by absolute URL from `NEXT_PUBLIC_SITE_URL`. Use PNG or JPG, never SVG (Gmail blocks it).
+
 No reminder emails in v1. Emails go to a member only through channels they consented to.
 
 Setup note: sending from the custom domain needs SPF/DKIM records at Mascitra DNS. Test this early so mails do not land in spam.
 
-## 11. Styles (style codes)
+## 11. Styles (built, step 7)
 
-- A style is one small file in the code, identified by a text code such as `sixseven`. It holds design tokens: colors, fonts, corner radius, background, button look.
-- The booth (or form) saves only the code text. In the builder the member types a code and applies it.
-- Unknown code falls back to the default style, so nothing breaks.
-- Styles are per booth by default so all members match. A per-member override is possible later.
-- New styles are added in code when a booth asks, so nothing is stored in Supabase.
-- Tokens only, so every style works with every question type. Tokens also theme the menu cards, category tabs, stepper and total bar.
+Three layers, from simple to custom:
+
+1. **Preset (style code).** A preset is one small file in `lib/styles/` identified by a text code (`default`, `sage-dots`, `frutiger-aero`). It holds design tokens: colours, corner radius, optional background pattern, and optional effects (`surfaceFilter` for glass cards, `shadow`, `primaryImage` for glossy buttons). Unknown code falls back to default. New presets are added in code when a booth asks.
+2. **Per-token overrides (per member).** On top of the preset a member can change single colours (buttons, button text, page background, cards, text, secondary text, card borders, category bars, category bar text; each has Reset) and pick the corner roundness (sharp, soft, round, pill). Everything not changed comes from the preset.
+3. **Background image (per member).** One image behind the page, compressed in the browser to webp (about 300 KB), shown on a fixed layer with an adjustable light or dark overlay. Cards stay solid so text stays readable. A background image replaces the preset's pattern.
+
+Rules:
+- The member's style code wins over the booth's; the booth's `style_code` is the default for members without one.
+- Only checked values are stored in `members.style_overrides` (zod schema in `lib/styles/overrides.ts`).
+- The editor warns when text and background contrast is under 4.5 (hex colours only) and when a background image is set.
+- Public pages use it: landing, about, form and order status page. The invoice stays plain (printable). The admin uses the default tokens.
+- Not built (maybe later): per-member fonts, patterns picked by the member (dots, stripes), a live "apply to the whole booth" button.
 
 ## 12. Security and privacy
 
@@ -201,6 +211,7 @@ Setup note: sending from the custom domain needs SPF/DKIM records at Mascitra DN
 - Spam protection on the public form: hidden honeypot field, rate limiting by IP.
 - Server decides whether the form is open, using the server clock, not the buyer's device.
 - Buyer contact details are visible only to that member and the owner. Only collect the channels the buyer chose.
+- Background images: public bucket `member-backgrounds`, 2 MB, images only, path starts with the member id; only that member and the owner can write. Style overrides are stored as checked values only (hex colours, a corner choice, an image path), never raw CSS.
 - No card details are ever collected.
 
 ## 13. Risks and watch-outs
@@ -219,6 +230,7 @@ Setup note: sending from the custom domain needs SPF/DKIM records at Mascitra DN
 - Whether the mid-January target is the app-ready date or the form close date
 - Whether PayPal is needed at all, since one member plans WhatsApp payment only
 - Resolved in v5: members can add several social accounts, and tick any of them for payment.
+- Email images: file names are assumed to be `email-banner.png` and `email-logo.png` (change the two constants in `lib/email/templates.ts` if not).
 
 ## 15. Reuse for other booths (step 9)
 
@@ -227,6 +239,6 @@ Plan: one copy of the app per booth (own Vercel project, own Supabase project, o
 - **Wipe data:** one SQL script removes orders, proofs, events, email log, test uploads, test members and forms.
 - **Bootstrap:** a small SQL file with placeholders (booth name, slug, style code, owner email) creates the booth row and links the owner.
 - **Migrations** run as they are on a fresh Supabase project.
-- **LDR-specific bits to generalise once:** `lib/site.ts` wording, domain and `EMAIL_FROM` env vars, the `sage-dots` style and default style code, event dates in labels, the `ldr` slug in migration 0002 and `supabase/dev/seed-test-form.sql` (dev only).
+- **LDR-specific bits to generalise once:** `lib/site.ts` wording, domain and `EMAIL_FROM` env vars, the `sage-dots` and `frutiger-aero` styles and the default style code, the email banner and logo files in `/public`, event dates in labels, the `ldr` slug in migration 0002 and `supabase/dev/seed-test-form.sql` (dev only).
 - Rule while building: do not hardcode "LDR" in new code; use `lib/site.ts` or the booth row.
 - Check Supabase and Resend free plan limits (projects, domains) before a second booth.

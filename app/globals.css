@@ -7,13 +7,16 @@
   --muted: #7a6f80;
   --surface: #ffffff;
   --border: #eadfd6;
-  --primary: #e8647c;
+  --primary: #c93b55;
   --primary-fg: #ffffff;
   --label: #f9e3e8;
   --label-fg: #2b2230;
   --radius: 0.25rem;
   --bg-pattern: none;
   --bg-pattern-size: auto;
+  --surface-filter: none;
+  --shadow: none;
+  --primary-image: none;
 }
 
 @theme inline {
@@ -39,8 +42,75 @@ body {
 
 /* Wrapper for public booth pages: colour + optional pattern (dots etc.) */
 .themed {
+  position: relative;
+  isolation: isolate; /* keeps the .themed-bg layer behind content but above the wrapper colour */
   background-color: var(--bg);
   background-image: var(--bg-pattern);
   background-size: var(--bg-pattern-size);
   color: var(--fg);
+}
+
+/* Member background image: a fixed layer (background-attachment: fixed stutters on iOS) */
+.themed-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-size: cover;
+  background-position: center;
+}
+
+/* Optional style effects, no-ops unless a style sets them (glass cards, shadow, glossy buttons) */
+.themed .bg-surface {
+  -webkit-backdrop-filter: var(--surface-filter);
+  backdrop-filter: var(--surface-filter);
+  box-shadow: var(--shadow);
+}
+.themed .bg-primary {
+  background-image: var(--primary-image);
+}
+
+/* Landing page "sticker poster" look: its own tokens, independent of booth and member styles */
+.landing {
+  --bg: #fff3dc;
+  --fg: #201a26;
+  --muted: #5f5668;
+  --surface: #fffdf8;
+  --border: #201a26;
+  --primary: #ff5a8a;
+  --primary-fg: #201a26;
+  --label: #ffd84d;
+  --label-fg: #201a26;
+  --radius: 0.75rem;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: var(--bg);
+  background-image: radial-gradient(rgba(32, 26, 38, 0.13) 1.2px, transparent 1.4px);
+  background-size: 18px 18px;
+  color: var(--fg);
+}
+.sticker {
+  border: 2px solid var(--fg);
+  box-shadow: 4px 4px 0 var(--fg);
+}
+.marker {
+  background: linear-gradient(transparent 58%, var(--label) 58% 92%, transparent 92%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  padding: 0 0.12em;
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 30s linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
 }

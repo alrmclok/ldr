@@ -1,7 +1,7 @@
 # LDR Pre-Order Form: Roadmap
 
 Booth: **LDR (Lapak Dompet keRing)**
-By Almira. Draft v6, 7 Dec 2026 (steps 1 to 6 built). Design doc: `ldr-preorder-design.md`. New chats start from `ldr-handoff.md`.
+By Almira. Draft v7, 8 Dec 2026 (steps 1 to 7 built). Design doc: `ldr-preorder-design.md`. New chats start from `ldr-handoff.md`.
 
 **Target:** live and tested by mid-January 2027 (assumed), with members testing the week before.
 **Code starts only when Almira says "go code".**
@@ -18,9 +18,9 @@ By Almira. Draft v6, 7 Dec 2026 (steps 1 to 6 built). Design doc: `ldr-preorder-
 | 6a. Settings and payment setup | Done, tested (with social accounts) |
 | 6b. Product management and photos | Done, tested |
 | 6c. Question editor, preview, create form | Built, testing |
-| 7. Styles + about pages + landing | Next |
-| Cleanup SQL | Planned, written just before step 8 |
-| 8. Testing and polish | Not started |
+| 7. Styles, about page, landing, member style | Built (7, 7b, 7c), testing |
+| Cleanup SQL | Planned, written during step 8 |
+| 8. Testing and polish | Next (new chat) |
 | 9. Template copy for other booths | Planned, after step 8 |
 
 ## Step 6 split
@@ -31,7 +31,24 @@ By Almira. Draft v6, 7 Dec 2026 (steps 1 to 6 built). Design doc: `ldr-preorder-
 | 6b | Products: add many at once from photos, edit, new photo, sold-out, delete, move products and categories, compression in the browser |
 | 6c | Question editor (add, edit, reorder, duplicate, delete, required) and preview mode |
 
-## Before step 8: cleanup SQL
+## Step 7 split (built)
+
+| Part | What |
+|---|---|
+| 7 | `frutiger-aero` style and new tokens, landing `/`, `/about/[name]`, per-member style (preset, per-token colours, corners, background image) at `/admin/style`, migration `0007_member_style.sql` |
+| 7b | Form and order pages use the member's style (`ThemedShell`) |
+| 7c | Home link on form and order pages, "Page style" button on the settings page, email banner and logo |
+
+## Step 8: testing and polish (proposed checklist)
+
+- Buyer flow on real phones for every payment mode (QRIS, PayPal if kept, WhatsApp, social), including closing the tab and coming back through the status link
+- Admin: approve, reject, cancel with notes, mark picked up, CSV; owner view of all members
+- Emails: delivery to a Gmail inbox (not spam), banner and logo show, DMARC TXT added
+- Styles: each member's form on a phone with their style and background image; text readable; preview mode; closed form and deadline
+- Settings open check, question editor, products with many photos on mobile data
+- Fix what members find, then run the cleanup SQL and re-add accounts
+
+## Cleanup SQL (written during step 8, run before launch)
 
 One script that removes all test data (orders, proofs, events, email log, test uploads, test members and forms), plus a short guide to add the owner and member accounts again. Written when we get there, not before.
 
@@ -47,6 +64,7 @@ Make a clean copy of the app for other booths (one deployment per booth):
 
 - **Email deliverability:** send a test to a Gmail, check it lands in the inbox. Add the DMARC TXT record (`_dmarc.ldr`, `v=DMARC1; p=none;`).
 - **PayPal and rupiah:** confirm before relying on PayPal. Skip PayPal if every member uses QRIS or WhatsApp.
+- **Email images:** confirm `public/email-banner.png` and `public/email-logo.png` exist (PNG or JPG, under about 100 KB). Test from the deployed site, not localhost.
 - **Product lists:** collect each member's list before step 8 (one member sends theirs later). Members can now add products themselves in `/admin/products`.
 
 ## Done means
@@ -56,6 +74,7 @@ Make a clean copy of the app for other booths (one deployment per booth):
 - Emails arrive in the inbox, not spam.
 - Members set up their own form, products and payment details without the owner touching SQL.
 - Members tested the whole flow on their own phones.
+- Each member's public pages look like their chosen style, and text stays readable.
 
 ## Open items
 
