@@ -1,7 +1,9 @@
 # LDR Pre-Order Form: Design Doc
 
 Booth: **LDR (Lapak Dompet keRing)**
-By Almira. Draft v7, 8 Dec 2026. Code started (steps 1 to 7 built).
+By Almira. Draft v8, 8 Dec 2026. Code started (steps 1 to 7 and 7d to 7g built).
+
+**Changes in v8:** PayPal is dropped (hidden from settings, removed from forms by migration 0009; the enum value and column stay). Pickup day can be `0` = "Either day (undecided)" when the form offers both days: the buyer sorts the day out with the booth outside the app (section 5, 9). Members have a profile photo (bucket `member-avatars`) and a free-text "where to find us" line, both set in a "Public profile" card on the settings page. `/about/[name]` is now a Wikipedia-style article (fixed look, not member-styled); `/` is Almira's own Wikipedia-style joke page. CSV and the admin orders list show the either-day option. Email deliverability test and DMARC are done.
 
 **Changes in v7:** step 7 built. New style `frutiger-aero` (glass cards, glossy buttons, bubbles) with three new optional style tokens. Each member can pick a style preset, override single colours and the corner roundness, and add a background image (section 11); edited at `/admin/style`, opened from a "Page style" button on the settings page. The booth landing page `/` and the member page `/about/[name]` are built. Public form and order pages use the member's style. Form and order pages have a home link. Emails show a banner (3:1) and a logo (1:1) from `/public`.
 
@@ -16,7 +18,7 @@ Roadmap lives in a separate file: `ldr-preorder-roadmap.md`.
 
 ## 1. Overview
 
-A pre-order form app for a friend's booth at Comifuro 24 (15-16 May 2027). One booth, around 5 members (could be fewer or more). Each member has their own pre-order form and about page. Buyers pre-order merch, pay in-app (QRIS or PayPal), through WhatsApp, or by messaging the member on social media, and pick up at the booth during the event.
+A pre-order form app for a friend's booth at Comifuro 24 (15-16 May 2027). One booth, around 5 members (could be fewer or more). Each member has their own pre-order form and about page. Buyers pre-order merch, pay in-app (QRIS), through WhatsApp, or by messaging the member on social media, and pick up at the booth during the event.
 
 Stack: Next.js on Vercel, Supabase (database, auth, storage). Email: Resend. Domain: `ldr.alrm.my.id` is the main address (DNS at Mascitra). `lapakdompetkering.alrm.my.id` is added in Vercel and redirects to it (308).
 
@@ -33,7 +35,7 @@ Language: English. Mobile-first, since most buyers open it from a phone.
 - Preview mode
 - Emails: order placed, approved, rejected, cancelled
 - Style codes (hardcoded presets) plus per-member colour overrides, corner choice and background image
-- About page per member and a booth landing page
+- About page per member (with profile photo) and a booth landing page
 
 **Later (must not block publishing)**
 - Per-product stock limits and auto sold-out
@@ -60,8 +62,8 @@ Member accounts are created by the owner by hand (Supabase Auth, email + passwor
 
 | Route | Purpose |
 |---|---|
-| `/` | Booth landing page: list of members with links to their about and form pages |
-| `/about/[name]` | Member's page: bio, social links, product highlights, booth number and hall |
+| `/` | Booth landing page (Wikipedia-style joke page): list of members with links to their about and form pages |
+| `/about/[name]` | Member's page as a Wikipedia-style article: profile photo, bio, "found at" text, pre-order status, pickup days, product highlights, pickup note, social links as external links |
 | `/form/[name]` | The pre-order form |
 | `/order/[token]` | Order status page and invoice (secret token, not the order id) |
 | `/admin` | Member dashboard: orders |
@@ -77,11 +79,11 @@ Member accounts are created by the owner by hand (Supabase Auth, email + passwor
 ## 5. Buyer flow
 
 1. Open `/form/[name]`. If closed (manually or by deadline), show the closed page.
-2. Fill the questions (required buyer name and email, optional WhatsApp, pickup day, extra questions the member added).
+2. Fill the questions (required buyer name and email, optional WhatsApp, pickup day (Day 1, Day 2, or "Either day (undecided)" when both days are offered), extra questions the member added).
 3. Product picker (menu style, see section 7). Sticky total bar.
 4. Check out: if the member offers more than one payment mode, the buyer picks one. The order is saved right here as **Awaiting payment**. The time of this step is the order time.
 5. Payment screen:
-   - **In-app (QRIS or PayPal):** show the member's QRIS image or PayPal link and the exact total to send. Then show: sender name (optional), amount sent (typed by buyer, as a double check), payment proof image, optional note.
+   - **In-app (QRIS):** show the member's QRIS image and the exact total to send. Then show: sender name (optional), amount sent (typed by buyer, as a double check), payment proof image, optional note.
    - **WhatsApp:** no proof step. Show a "Pay via WhatsApp" button (wa.me link with order code and total prefilled).
    - **Social media:** no proof step, same idea as WhatsApp. Show every social account the member ticked for payment, each with a link, plus the total and a copy button for a ready message with the order code, so the buyer can send it by DM.
 6. Success screen: order code, downloadable invoice (printable page, "Save as PDF" from the browser), and the live status link.
@@ -138,11 +140,11 @@ One layout for every form, no auto-switching. The personal questions stay Google
 **Form settings**
 - Open / closed toggle (manual).
 - Optional deadline. The deadline only controls whether the form accepts new orders. Approving or rejecting is allowed any time.
-- Available pickup days per form (Day 1, Day 2, or both).
-- Payment modes: WhatsApp, social media DM, in-app QRIS and/or PayPal, any combination. If more than one is enabled the buyer chooses.
+- Available pickup days per form (Day 1, Day 2, or both). When both are on, buyers also get "Either day (undecided)".
+- Payment modes: WhatsApp, social media DM, in-app QRIS, any combination. If more than one is enabled the buyer chooses.
 - Pickup note shown on the invoice, for example who hands over the merch.
 
-**Open check:** a form cannot be opened until the member's payment setup is complete (QRIS image, PayPal link, WhatsApp number, or at least one social account ticked for payment, for each enabled mode, plus booth number and hall).
+**Open check:** a form cannot be opened until the member's payment setup is complete (QRIS image, WhatsApp number, or at least one social account ticked for payment, for each enabled mode, plus booth number and hall).
 
 ## 8. Statuses
 
@@ -156,17 +158,17 @@ One order status, plus tags:
 | Rejected | Member declined it, with a note |
 | Cancelled | Cancelled after the fact, for example a refund request |
 
-Tags: payment mode (QRIS, PayPal, **Payment at WhatsApp**, or **Payment via social media**), picked up (yes/no).
+Tags: payment mode (QRIS, **Payment at WhatsApp**, or **Payment via social media**), picked up (yes/no).
 
 Order time = the moment of checkout. If the form was open at that moment, the order counts, even if it closes right after. Payment proof can still be added later through the status link.
 
 ## 9. Data model
 
 - **booths**: id, name, slug, style_code
-- **members**: id, booth_id, user_id, name, slug, bio, social links (several accounts, each with platform, handle, link and a "buyers can pay here" flag), booth number, hall, contact preferences (email, WhatsApp, other, each with consent flag), pickup note, style code (nullable, empty means use the booth's), style overrides (JSON of checked values only)
-- **forms**: id, member_id, title, description, is_open, deadline (nullable), questions (JSON), payment modes, QRIS image path, PayPal link, WhatsApp number, available pickup days
+- **members**: id, booth_id, user_id, name, slug, bio, social links (several accounts, each with platform, handle, link and a "buyers can pay here" flag), booth number, hall, contact preferences (email, WhatsApp, other, each with consent flag), pickup note, profile photo path (`avatar_path`), free-text "find us" line (`find_us`, up to 200 characters, empty means show hall and booth number), style code (nullable, empty means use the booth's), style overrides (JSON of checked values only)
+- **forms**: id, member_id, title, description, is_open, deadline (nullable), questions (JSON), payment modes, QRIS image path, PayPal link (unused since PayPal was dropped), WhatsApp number, available pickup days
 - **products**: id, form_id, name, price, photo path, category, sort, max_per_order, sold_out
-- **orders**: id, form_id, order_code, public_token, buyer name, buyer email, buyer WhatsApp (optional), answers (JSON), items snapshot (name, price, quantity at order time), total, pickup day, payment mode, status, picked_up, internal note, created_at
+- **orders**: id, form_id, order_code, public_token, buyer name, buyer email, buyer WhatsApp (optional), answers (JSON), items snapshot (name, price, quantity at order time), total, pickup day (1, 2, or 0 = either day, undecided), payment mode, status, picked_up, internal note, created_at
 - **payment_proofs**: id, order_id, file path, sender name, amount sent, note, uploaded_at
 - **order_events**: id, order_id, status change, note shown to buyer, who, time
 - **email_log**: id, order_id, type, sent_at, result
@@ -187,7 +189,7 @@ Every email has the booth banner (`public/email-banner.png`, 3:1) at the top of 
 
 No reminder emails in v1. Emails go to a member only through channels they consented to.
 
-Setup note: sending from the custom domain needs SPF/DKIM records at Mascitra DNS. Test this early so mails do not land in spam.
+Setup note: sending from the custom domain needs SPF/DKIM records at Mascitra DNS. Domain is verified; delivery test and DMARC are done.
 
 ## 11. Styles (built, step 7)
 
@@ -201,7 +203,7 @@ Rules:
 - The member's style code wins over the booth's; the booth's `style_code` is the default for members without one.
 - Only checked values are stored in `members.style_overrides` (zod schema in `lib/styles/overrides.ts`).
 - The editor warns when text and background contrast is under 4.5 (hex colours only) and when a background image is set.
-- Public pages use it: landing, about, form and order status page. The invoice stays plain (printable). The admin uses the default tokens.
+- Public pages that use it: form and order status page. The landing page and the about page have their own fixed Wikipedia-style looks. The invoice stays plain (printable). The admin uses the default tokens.
 - Not built (maybe later): per-member fonts, patterns picked by the member (dots, stripes), a live "apply to the whole booth" button.
 
 ## 12. Security and privacy
@@ -212,11 +214,12 @@ Rules:
 - Server decides whether the form is open, using the server clock, not the buyer's device.
 - Buyer contact details are visible only to that member and the owner. Only collect the channels the buyer chose.
 - Background images: public bucket `member-backgrounds`, 2 MB, images only, path starts with the member id; only that member and the owner can write. Style overrides are stored as checked values only (hex colours, a corner choice, an image path), never raw CSS.
+- Profile photos: public bucket `member-avatars`, 1 MB, images only, path starts with the member id; only that member and the owner can write. The browser crops to a square and shrinks to 512 px before upload.
 - No card details are ever collected.
 
 ## 13. Risks and watch-outs
 
-- **PayPal and currency:** prices are in rupiah, but PayPal may not accept rupiah. Check this before building the PayPal step; it may need a USD price or a conversion rate per form.
+- **PayPal:** dropped (Dec 2026), so the rupiah question is gone.
 - **Low stock:** one member has only 3-5 of each item. Without stock limits, buyers could order more than exists. A cheap v1 option is the per-product max per order plus the sold-out toggle.
 - **WhatsApp and social media payments have no proof in the system.** The member's approval is the only record, so use the internal note.
 - **Email deliverability** is the most likely late surprise. Test early.
@@ -228,7 +231,7 @@ Rules:
 
 - Final product lists per member (one member will send theirs later)
 - Whether the mid-January target is the app-ready date or the form close date
-- Whether PayPal is needed at all, since one member plans WhatsApp payment only
+- Resolved in v8: PayPal is not needed and was removed.
 - Resolved in v5: members can add several social accounts, and tick any of them for payment.
 - Email images: file names are assumed to be `email-banner.png` and `email-logo.png` (change the two constants in `lib/email/templates.ts` if not).
 

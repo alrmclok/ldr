@@ -15,7 +15,6 @@ const input = `w-full ${base}`;
 
 const MODE_OPTIONS: { key: Mode; label: string }[] = [
   { key: "qris", label: "QRIS (buyer sends proof)" },
-  { key: "paypal", label: "PayPal (buyer sends proof)" },
   { key: "whatsapp", label: "Pay via WhatsApp" },
   { key: "social", label: "Pay via social media (DM)" },
 ];
@@ -47,7 +46,11 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
   const [pending, start] = useTransition();
   const [p, setP] = useState(initial.profile);
   const [c, setC] = useState(initial.contacts);
-  const [f, setF] = useState(initial.form);
+  // PayPal is retired: drop it from older saved forms so the next Save removes it.
+  const [f, setF] = useState({
+    ...initial.form,
+    payment_modes: initial.form.payment_modes.filter((m) => m !== "paypal"),
+  });
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   const has = (m: Mode) => f.payment_modes.includes(m);
@@ -78,7 +81,6 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
   const missing: string[] = [];
   if (f.payment_modes.length === 0) missing.push("Pick at least one payment mode.");
   if (has("qris") && !f.qris_path) missing.push("Upload your QRIS image.");
-  if (has("paypal") && !f.paypal_link.trim()) missing.push("Add your PayPal link.");
   if (has("whatsapp") && !f.whatsapp_number.trim()) missing.push("Add your WhatsApp number for payment.");
   if (has("social") && payAccounts.length === 0) {
     missing.push("Tick at least one social media account for payment.");
@@ -307,14 +309,6 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
               path={f.qris_path}
               onUploaded={(path) => setF((x) => ({ ...x, qris_path: path }))}
             />
-          </div>
-        )}
-        {has("paypal") && (
-          <div className="border-t border-line pt-3">
-            <Field label="PayPal link" hint="For example paypal.me/yourname. PayPal may not accept rupiah, so check before using it.">
-              <input className={input} maxLength={300} value={f.paypal_link}
-                onChange={(e) => setF({ ...f, paypal_link: e.target.value })} />
-            </Field>
           </div>
         )}
         {has("whatsapp") && (

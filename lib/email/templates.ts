@@ -1,6 +1,7 @@
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { PAYMENT_LABEL, STATUS_LABEL, type OrderItem } from "@/lib/orders";
 import { site } from "@/lib/site";
+import { pickupLabel, pickupNote, pickupSentence } from "@/lib/pickup";
 
 export type MailOrder = {
   id: string;
@@ -26,7 +27,7 @@ export type Mail = { subject: string; html: string; text: string };
 const esc = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const pickup = (n: number) => site.pickupDayLabels[n] ?? `Day ${n}`;
+const pickup = (n: number) => pickupLabel(n);
 
 // Images live in /public: email-banner.png (3:1) and email-logo.png (1:1). Emails need absolute URLs.
 const assetBase = (process.env.NEXT_PUBLIC_SITE_URL ?? `https://${site.domain}`).replace(/\/+$/, "");
@@ -103,7 +104,7 @@ export function buyerStatusChanged(c: MailCtx, status: string, note: string | nu
   const heading = STATUS_HEADING[status] ?? `Your order is now: ${label}`;
   const extra =
     status === "approved"
-      ? `<p style="font-size:14px">Pick it up on ${esc(pickup(o.pickup_day))}${c.where ? ` at ${esc(c.where)}` : ""}. Show your order code at the booth.</p>`
+      ? `<p style="font-size:14px">Pick it up ${esc(pickupSentence(o.pickup_day))}${c.where ? ` at ${esc(c.where)}` : ""}. Show your order code at the booth.${esc(pickupNote(o.pickup_day))}</p>`
       : `<p style="font-size:14px">If you have questions, contact ${esc(c.memberName)}.</p>`;
   const body = `<p>Hi ${esc(o.buyer_name)},</p>
 <p>Order <strong style="font-family:monospace">${esc(o.order_code)}</strong> from ${esc(c.memberName)} is now <strong>${esc(label)}</strong>.</p>

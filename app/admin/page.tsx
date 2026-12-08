@@ -7,6 +7,7 @@ import { STALE_HOURS, STATUS_ORDER } from "@/lib/admin/constants";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { PAYMENT_LABEL, STATUS_LABEL, type OrderItem } from "@/lib/orders";
 import { cn } from "@/lib/cn";
+import { pickupLabel } from "@/lib/pickup";
 import { AdminHeader } from "./admin-header";
 import { StatusBadge } from "./status-badge";
 
@@ -54,7 +55,7 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
   const { supabase, isOwner, member, who } = await getAdminContext();
 
   const status = (STATUS_ORDER as readonly string[]).includes(one(sp.status)) ? one(sp.status) : "";
-  const day = one(sp.day) === "1" || one(sp.day) === "2" ? one(sp.day) : "";
+  const day = ["0", "1", "2"].includes(one(sp.day)) ? one(sp.day) : "";
   const mode = Object.hasOwn(PAYMENT_LABEL, one(sp.mode)) ? one(sp.mode) : "";
   const picked = one(sp.picked) === "yes" || one(sp.picked) === "no" ? one(sp.picked) : "";
   const formId = UUID.test(one(sp.form)) ? one(sp.form) : "";
@@ -119,7 +120,7 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
 
   const summary = (r: Row) => r.items.map((i) => `${i.quantity}× ${i.name}`).join(", ");
   const tags = (r: Row) =>
-    [PAYMENT_LABEL[r.payment_mode] ?? r.payment_mode, `Day ${r.pickup_day}`, r.picked_up && "Picked up"]
+    [PAYMENT_LABEL[r.payment_mode] ?? r.payment_mode, pickupLabel(r.pickup_day), r.picked_up && "Picked up"]
       .filter(Boolean)
       .join(" · ");
   const owner = (r: Row) => (isOwner ? r.forms?.members?.name : null);
@@ -160,10 +161,13 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
             <option value="">Any day</option>
             <option value="1">Day 1</option>
             <option value="2">Day 2</option>
+            <option value="0">Either day (undecided)</option>
           </select>
           <select name="mode" defaultValue={mode} className={inputCls}>
             <option value="">Any payment</option>
-            {Object.entries(PAYMENT_LABEL).map(([k, v]) => (
+            {Object.entries(PAYMENT_LABEL)
+              .filter(([k]) => k !== "paypal")
+              .map(([k, v]) => (
               <option key={k} value={k}>
                 {v}
               </option>

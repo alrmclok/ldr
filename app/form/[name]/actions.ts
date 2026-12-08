@@ -109,7 +109,10 @@ export async function placeOrder(input: unknown): Promise<PlaceOrderResult> {
         continue;
       }
       if (q.field === "pickup_day") {
-        if (!(form.pickup_days as number[]).map(String).includes(s)) {
+        const days = (form.pickup_days as number[]).map(String);
+        // "0" = either day, only offered when the form has more than one pickup day
+        const okDay = days.includes(s) || (s === "0" && days.length > 1);
+        if (!okDay) {
           fieldErrors[q.id] = "Pick one of the available days.";
           continue;
         }

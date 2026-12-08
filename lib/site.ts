@@ -8,5 +8,6 @@ export const site = {
   pickupDayLabels: {
     1: "Day 1 (Sat, 15 May 2027)",
     2: "Day 2 (Sun, 16 May 2027)",
+    3: "Either (Sat and Sun, 16-17 May 2027)",
   } as Record<number, string>,
 } as const;

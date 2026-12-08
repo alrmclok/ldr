@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { site } from "@/lib/site";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { productPhotoUrl } from "@/lib/format";
+import { memberAvatarUrl } from "@/lib/avatar";
 import { daysUntilEvent } from "@/lib/landing";
 
 type FormInfo = { is_open: boolean } | null;
@@ -283,7 +284,7 @@ async function HomeInner() {
                   const f = Array.isArray(m.forms) ? m.forms[0] : m.forms;
                   const open = !!f?.is_open;
                   const where = [m.hall, m.booth_number].filter(Boolean).join(" / ");
-                  const bannerSrc = m.avatar_path ? productPhotoUrl(m.avatar_path) : null;
+                  const bannerSrc = memberAvatarUrl(m.avatar_path);
 
                   return (
                     <li

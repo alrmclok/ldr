@@ -1,6 +1,6 @@
 "use client";
 
-import { site } from "@/lib/site";
+import { pickupLabel, EITHER_DAY } from "@/lib/pickup";
 import type { AnswerValue, Question } from "@/lib/forms/types";
 
 const inputCls =
@@ -21,7 +21,11 @@ export function QuestionField({ q, value, onChange, error, pickupDays }: Props) 
 
   const options =
     q.field === "pickup_day"
-      ? pickupDays.map((d) => ({ value: String(d), label: site.pickupDayLabels[d] ?? `Day ${d}` }))
+      ? [
+          ...pickupDays.map((d) => ({ value: String(d), label: pickupLabel(d) })),
+          // not sure yet? only makes sense when there is more than one day to choose from
+          ...(pickupDays.length > 1 ? [{ value: String(EITHER_DAY), label: pickupLabel(EITHER_DAY) }] : []),
+        ]
       : (q.options ?? []).map((o) => ({ value: o, label: o }));
 
   const title = (

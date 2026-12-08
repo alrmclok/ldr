@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getAdminContext } from "@/lib/admin/context";
+import { pickupLabel } from "@/lib/pickup";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { PAYMENT_LABEL, STATUS_LABEL, type OrderItem } from "@/lib/orders";
 import { AdminHeader } from "../../admin-header";
@@ -117,7 +118,7 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
           <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
             <StatusBadge status={order.status} />
             <span className="text-sm text-muted">
-              {PAYMENT_LABEL[order.payment_mode] ?? order.payment_mode} · Day {order.pickup_day}
+              {PAYMENT_LABEL[order.payment_mode] ?? order.payment_mode} · {pickupLabel(order.pickup_day)}
               {order.picked_up && " · Picked up"}
             </span>
           </div>
@@ -217,7 +218,10 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
               </>
             )}
             <dt className="text-muted">Pickup</dt>
-            <dd>Day {order.pickup_day}</dd>
+            <dd>
+              {pickupLabel(order.pickup_day)}
+              {order.pickup_day === 0 && <span className="text-muted"> · confirm the day with the buyer</span>}
+            </dd>
           </dl>
           {answers.length > 0 && (
             <dl className="mt-4 flex flex-col gap-2 border-t border-line pt-3 text-sm">

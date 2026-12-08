@@ -6,6 +6,7 @@ import { getOrderByToken } from "@/lib/order-queries";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { PAYMENT_LABEL, STATUS_LABEL } from "@/lib/orders";
 import { site } from "@/lib/site";
+import { pickupLabel, pickupNote, pickupSentence } from "@/lib/pickup";
 import { buildTheme } from "@/lib/styles/overrides";
 import { ThemedShell } from "@/components/themed-shell";
 import { orderMessage, waLink } from "@/lib/whatsapp";
@@ -35,7 +36,7 @@ async function OrderContent({ params }: { params: Promise<{ token: string }> }) 
   if (!data) notFound();
 
   const { order, form, member, events, proofCount } = data;
-  const pickup = site.pickupDayLabels[order.pickup_day] ?? `Day ${order.pickup_day}`;
+  const pickup = pickupLabel(order.pickup_day);
   const inApp = order.payment_mode === "qris" || order.payment_mode === "paypal";
   const awaiting = order.status === "awaiting_payment";
   const canAddProof = inApp && order.status === "pending_review";
@@ -67,7 +68,7 @@ async function OrderContent({ params }: { params: Promise<{ token: string }> }) 
     case "approved":
       banner = {
         title: "Your order is approved",
-        body: `Pick it up at ${[member.booth_number && `booth ${member.booth_number}`, member.hall].filter(Boolean).join(", ")} on ${pickup}.`,
+        body: `Pick it up at ${[member.booth_number && `booth ${member.booth_number}`, member.hall].filter(Boolean).join(", ")} ${pickupSentence(order.pickup_day)}.${pickupNote(order.pickup_day)}`,
       };
       break;
     case "rejected":

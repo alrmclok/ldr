@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { toCsv } from "@/lib/csv";
 import { formatDateTime } from "@/lib/format";
+import { pickupLabel } from "@/lib/pickup";
 import { PAYMENT_LABEL, STATUS_LABEL, type OrderItem } from "@/lib/orders";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -76,7 +77,7 @@ export async function GET(request: NextRequest) {
       r.buyer_name,
       r.buyer_email,
       r.buyer_whatsapp ?? "",
-      `Day ${r.pickup_day}`,
+      pickupLabel(r.pickup_day),
       r.items.map((i) => `${i.quantity} x ${i.name}`).join("; "),
       r.total,
       r.picked_up ? "Yes" : "No",

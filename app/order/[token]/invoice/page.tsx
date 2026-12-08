@@ -5,6 +5,7 @@ import { getOrderByToken } from "@/lib/order-queries";
 import { formatDateTime, formatRupiah } from "@/lib/format";
 import { PAYMENT_LABEL, STATUS_LABEL } from "@/lib/orders";
 import { site } from "@/lib/site";
+import { pickupLabel } from "@/lib/pickup";
 import { PrintButton } from "../print-button";
 
 export const metadata: Metadata = { title: "Invoice", robots: { index: false, follow: false } };
@@ -22,7 +23,7 @@ async function InvoiceContent({ params }: { params: Promise<{ token: string }> }
   const data = await getOrderByToken(token);
   if (!data) notFound();
   const { order, member, form } = data;
-  const pickup = site.pickupDayLabels[order.pickup_day] ?? `Day ${order.pickup_day}`;
+  const pickup = pickupLabel(order.pickup_day);
   const where = [member.booth_number && `Booth ${member.booth_number}`, member.hall].filter(Boolean).join(", ");
 
   return (
