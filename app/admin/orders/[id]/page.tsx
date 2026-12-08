@@ -8,6 +8,7 @@ import { PAYMENT_LABEL, STATUS_LABEL, type OrderItem } from "@/lib/orders";
 import { AdminHeader } from "../../admin-header";
 import { StatusBadge } from "../../status-badge";
 import { InternalNoteForm, PickedUpToggle, StatusActions } from "./order-controls";
+import { connection } from "next/server";
 
 export const metadata: Metadata = { title: "Order", robots: { index: false, follow: false } };
 
@@ -64,11 +65,11 @@ export default function OrderDetailPage({ params }: { params: Promise<{ id: stri
 }
 
 async function Detail({ params }: { params: Promise<{ id: string }> }) {
+  await connection();
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const { supabase, who } = await getAdminContext();
 
-  // Row rules hide other members' orders, so a foreign id is simply "not found".
   const { data, error } = await supabase
     .from("orders")
     .select(
@@ -92,16 +93,26 @@ async function Detail({ params }: { params: Promise<{ id: string }> }) {
       .eq("order_id", id)
       .order("created_at"),
   ]);
+  if (proofsRes.error) throw new Error(`Could not load payment proofs: ${proofsRes.error.message}`);
+  if (eventsRes.error) throw new Error(`Could not load order history: ${eventsRes.error.message}`);
+
   const proofs = (proofsRes.data ?? []) as Proof[];
   const events = (eventsRes.data ?? []) as Event[];
 
-  // Private bucket: short-lived signed links, made as the logged-in member.
   const urlByPath = new Map<string, string>();
   if (proofs.length > 0) {
-    const { data: signed } = await supabase.storage
+    const { data: signed, error: signError } = await supabase.storage
       .from("payment-proofs")
-      .createSignedUrls(proofs.map((p) => p.file_path), 3600);
-    for (const s of signed ?? []) if (s.path && s.signedUrl) urlByPath.set(s.path, s.signedUrl);
+      .createSignedUrls(
+        proofs.map((p) => p.file_path),
+        3600,
+      );
+    if (signError) {
+      console.error("Failed to sign payment proof URLs:", signError.message);
+    }
+    for (const s of signed ?? []) {
+      if (s.path && s.signedUrl) urlByPath.set(s.path, s.signedUrl);
+    }
   }
 
   const member = order.forms?.members;

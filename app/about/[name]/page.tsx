@@ -52,8 +52,12 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
   const daysLabel = days.length === 2 ? "Day 1 and Day 2" : days.length === 1 ? `Day ${days[0]} only` : null;
   const list = products ?? [];
 
+  const sixseven = true;
+  const sixseven1 = "sixseven";
+
   const sections = [
     list.length > 0 && { id: "merch", label: "Merchandise" },
+    sixseven == true && { id: "sixseven", label: "Six Seven" },
     member.pickup_note && { id: "pickup", label: "Pickup" },
     socials.length > 0 && { id: "links", label: "External links" },
   ].filter(Boolean) as { id: string; label: string }[];
@@ -82,7 +86,9 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
         <h1 className="border-b border-[#A2A9B1] pb-1 font-serif text-3xl font-normal tracking-tight text-black sm:text-4xl">
           {member.name}
         </h1>
-        <p className="mt-1 text-xs text-[#54595D]">From {site.event}pedia, the free pre-order encyclopedia</p>
+        <p className="mt-1 text-xs text-[#54595D]">
+          From {site.event}pedia, the sumthing sumthing pre-order encyclopedia
+        </p>
 
         {/* Ambox */}
         <div
@@ -90,24 +96,34 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
             open ? "border-l-[#F28500]" : "border-l-[#A2A9B1]"
           }`}
         >
-          <span className={`mt-0.5 shrink-0 font-serif text-xl font-bold ${open ? "text-[#F28500]" : "text-[#54595D]"}`} aria-hidden>
+          <span
+            className={`mt-0.5 shrink-0 font-serif text-xl font-bold ${open ? "text-[#F28500]" : "text-[#54595D]"}`}
+            aria-hidden
+          >
             !
           </span>
           <div className="min-w-0 flex-1">
             {open ? (
               <>
-                <p className="font-bold">This creator is accepting pre-orders.</p>
+                <p className="font-bold">
+                  This creator is accepting pre-orders.
+                </p>
                 <p className="mt-0.5 text-[#54595D]">
-                  Please help improve this article by ordering merch before it sells out.
+                  Please help improve this article by ordering merch before it
+                  sells out.
                 </p>
                 <div className="mt-2">{preorder}</div>
               </>
             ) : (
               <>
-                <p className="font-bold">The pre-order form for this creator is closed.</p>
+                <p className="font-bold">
+                  The pre-order form for this creator is closed.
+                </p>
                 <p className="mt-0.5 text-[#54595D]">
                   You can still find them at the booth.{" "}
-                  <span className="text-[11px] text-[#0645AD]">[citation needed]</span>
+                  <span className="text-[11px] text-[#0645AD]">
+                    [citation needed]
+                  </span>
                 </p>
               </>
             )}
@@ -123,7 +139,7 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
               </p>
             ) : (
               <p className="italic text-[#54595D]">
-                No lore provided. <span className="text-[#0645AD]">[who?]</span>
+                No bio provided. <span className="text-[#0645AD]">[who?]</span>
               </p>
             )}
 
@@ -145,14 +161,22 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
           </div>
 
           <aside className="w-full shrink-0 border border-[#A2A9B1] bg-[#F8F9FA] p-2 text-xs sm:w-64">
-            <div className="bg-[#CCCCFF] px-2 py-1 text-center font-bold leading-snug">{member.name}</div>
+            <div className="bg-[#CCCCFF] px-2 py-1 text-center font-bold leading-snug">
+              {member.name}
+            </div>
             <div className="mt-1.5 border border-[#C8CCD1] bg-white p-1">
               {avatar ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={avatar} alt={member.name} className="aspect-square w-full object-cover" />
+                <img
+                  src={avatar}
+                  alt={member.name}
+                  className="aspect-square w-full object-cover"
+                />
               ) : (
                 <div className="flex aspect-square w-full items-center justify-center bg-[#EAECF0] p-4 text-center">
-                  <span className="font-mono text-xs text-[#54595D]">[Image: {member.slug}.jpg missing]</span>
+                  <span className="font-mono text-xs text-[#54595D]">
+                    [Image: {member.slug}.jpg missing]
+                  </span>
                 </div>
               )}
             </div>
@@ -160,19 +184,27 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
               <tbody>
                 {findUs && (
                   <tr className="border-b border-[#EAECF0]">
-                    <th className="whitespace-nowrap py-1 pr-3 align-top font-bold text-[#202122]">Found at</th>
+                    <th className="whitespace-nowrap py-1 pr-3 align-top font-bold text-[#202122]">
+                      Found at
+                    </th>
                     <td className="py-1">{findUs}</td>
                   </tr>
                 )}
                 <tr className="border-b border-[#EAECF0]">
-                  <th className="whitespace-nowrap py-1 pr-3 align-top font-bold text-[#202122]">Pre-order</th>
-                  <td className={`py-1 font-bold ${open ? "text-[#008000]" : "text-[#BA0000]"}`}>
+                  <th className="whitespace-nowrap py-1 pr-3 align-top font-bold text-[#202122]">
+                    Pre-order
+                  </th>
+                  <td
+                    className={`py-1 font-bold ${open ? "text-[#008000]" : "text-[#BA0000]"}`}
+                  >
                     {open ? "Open" : form ? "Closed" : "None"}
                   </td>
                 </tr>
                 {daysLabel && (
                   <tr>
-                    <th className="whitespace-nowrap py-1 pr-3 align-top font-bold text-[#202122]">Pickup</th>
+                    <th className="whitespace-nowrap py-1 pr-3 align-top font-bold text-[#202122]">
+                      Pickup
+                    </th>
                     <td className="py-1">{daysLabel}</td>
                   </tr>
                 )}
@@ -189,15 +221,25 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
             {list.map((p, i) => {
               const photo = productPhotoUrl(p.photo_path);
               return (
-                <figure key={p.id} className="border border-[#C8CCD1] bg-[#F8F9FA] p-1.5">
+                <figure
+                  key={p.id}
+                  className="border border-[#C8CCD1] bg-[#F8F9FA] p-1.5"
+                >
                   {photo ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={photo} alt={p.name} className="aspect-square w-full border border-[#C8CCD1] object-cover" />
+                    <img
+                      src={photo}
+                      alt={p.name}
+                      className="aspect-square w-full border border-[#C8CCD1] object-cover"
+                    />
                   ) : (
                     <div className="aspect-square w-full border border-[#C8CCD1] bg-[#EAECF0]" />
                   )}
                   <figcaption className="mt-1.5 text-[11px] leading-tight text-[#202122]">
-                    Fig. {i + 1}: {p.name} <span className="text-[#54595D]">({formatRupiah(p.price)})</span>
+                    Fig. {i + 1}: {p.name}{" "}
+                    <span className="text-[#54595D]">
+                      ({formatRupiah(p.price)})
+                    </span>
                   </figcaption>
                 </figure>
               );
@@ -207,10 +249,31 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
         </section>
       )}
 
+      {sixseven && (
+        <section className="mt-8">
+          <WikiH2 id="sixseven">Six Seven</WikiH2>
+          <div className="mt-3 grid gap-3 sm:grid-cols-3">
+            <p className="mt-1 text-xs text-[#54595D] sm:col-span-2">
+              six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven six seven
+            </p>
+            <div className="border border-[#C8CCD1] bg-white p-1">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="https://media.tenor.com/r8cw0nRniRoAAAAi/golub67.gif"
+                alt={member.name}
+                className="aspect-square w-full object-stretch"
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
       {member.pickup_note && (
         <section className="mt-8">
           <WikiH2 id="pickup">Pickup</WikiH2>
-          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">{member.pickup_note}</p>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed">
+            {member.pickup_note}
+          </p>
         </section>
       )}
 
@@ -220,7 +283,12 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
             {socials.map(({ l, href }, i) => (
               <li key={i}>
-                <a href={href ?? undefined} target="_blank" rel="noopener noreferrer" className="text-[#0645AD] underline">
+                <a
+                  href={href ?? undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[#0645AD] underline"
+                >
                   {socialLabel(l)}
                 </a>
               </li>
@@ -231,7 +299,18 @@ async function AboutInner({ params }: { params: Promise<{ name: string }> }) {
 
       <footer className="mt-10 border-t border-[#A2A9B1] pt-4 text-xs text-[#54595D]">
         <div className="border border-[#A2A9B1] bg-[#F8F9FA] px-3 py-2 text-[11px]">
-          Categories: <span className="text-[#0645AD]">{site.event} | Pre-orders | {member.name}</span>
+          Categories:{" "}
+          <span className="text-[#0645AD]">
+            <a
+              href="https://comifuro.net"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:underline"
+            >
+              {site.event}
+            </a>{" "}
+            | Pre-orders | {member.name}
+          </span>
         </div>
         <p className="mt-3">
           <Link href="/" className="text-[#0645AD] underline">

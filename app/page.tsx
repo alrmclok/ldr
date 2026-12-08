@@ -120,7 +120,7 @@ async function HomeInner() {
               </span>
             </div>
             <p className="mt-1 text-xs text-[#54595D]">
-              From {site.event}pedia, the free pre-order encyclopedia that anyone can order from
+              From {site.event}pedia, the sumthing sumthing pre-order encyclopedia
             </p>
 
             {/* Joke Wiki Ambox / Cleanup Banner */}
@@ -130,7 +130,7 @@ async function HomeInner() {
               </span>
               <div>
                 <p className="font-bold">
-                  This article may contain excessive amounts of merch, questionable financial decisions, or unverified booth coordinates.
+                  Warning: Browsing this page may cause your dompet goes kering wow. Pre-order before stock runs out.
                 </p>
                 <p className="mt-0.5 text-[#54595D]">
                   Please help{" "}
@@ -154,7 +154,7 @@ async function HomeInner() {
               <div className="min-w-0 flex-1 text-sm leading-relaxed">
                 <p>
                   <strong>{site.fullName}</strong> (also known as{" "}
-                  <em>“Why did I spend all my money at {site.event}”</em>) is a{" "}
+                  <em>“{site.fullName}... well, LDR”</em>) is a{" "}
                   <a href="#members" className="text-[#0645AD] underline">
                     pre-order directory
                   </a>{" "}
@@ -177,7 +177,7 @@ async function HomeInner() {
                     <li>
                       <span className="text-[#202122]">{photos.length > 0 ? "2" : "1"}</span>{" "}
                       <a href="#members" className="underline">
-                        Known suspects ({members.length})
+                        Creators / Exhibitors ({members.length})
                       </a>
                     </li>
                     <li>
@@ -264,13 +264,13 @@ async function HomeInner() {
           {/* Members / Infobox Cards Grid */}
           <main id="members" className="mt-8 scroll-mt-4">
             <h2 className="border-b border-[#A2A9B1] pb-1 font-serif text-xl font-normal">
-              Known suspects{" "}
+              Creators / Exhibitors{" "}
               <span className="font-mono text-xs text-[#54595D]">[edit]</span>
             </h2>
             <p className="mt-2 text-xs text-[#54595D]">
               Main article:{" "}
               <span className="text-[#0645AD] underline">
-                List of people taking your money at {site.event}
+                List of people that will uhmm i dont know taking your money at {site.event}
               </span>
             </p>
 
@@ -335,7 +335,7 @@ async function HomeInner() {
                             </p>
                           ) : (
                             <p className="mt-2.5 italic text-[#54595D]">
-                              No lore provided. <span className="text-[#0645AD]">[who?]</span>
+                              No bio provided. <span className="text-[#0645AD]">[who?]</span>
                             </p>
                           )}
                         </div>
@@ -371,13 +371,13 @@ async function HomeInner() {
             <p className="font-serif text-base text-[#202122]">References</p>
             <ol className="mt-1 list-decimal space-y-0.5 pl-5">
               <li>
-                ^ “Meureun”, <em>{site.fullName} Official Lore</em>, retrieved right now.
+                ^ “Meureun”, <em>{site.fullName} Official Lore</em>, retrieved yesterday.
               </li>
             </ol>
             <div className="mt-4 border border-[#A2A9B1] bg-[#F8F9FA] px-3 py-2 text-[11px]">
               Categories:{" "}
               <span className="text-[#0645AD]">
-                {site.event} | Pre-orders | Impulsive purchases | Articles with unsourced statements
+                <a href="https://comifuro.net" target="_blank" rel="noopener noreferrer" className="hover:underline">{site.event}</a> | Pre-orders | Impulsive purchases | Articles with unsourced statements
               </span>
             </div>
           </footer>
