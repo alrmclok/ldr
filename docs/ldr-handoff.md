@@ -1,7 +1,7 @@
 # LDR Pre-Order: Handoff for a new chat
 
-8 Dec 2026. Read this first. It replaces uploading the whole project.
-Owner: Almira. Booth LDR (Lapak Dompet keRing), Comifuro 24 (15-16 May 2027), about 5 members.
+9 Dec 2026. Read this first. It replaces uploading the whole project.
+Developer: Almira (she is **not** the app owner). The owner is the booth leader, a view-only role. Booth LDR (Lapak Dompet keRing), Comifuro 24 (15-16 May 2027), about 5 members.
 
 ## How we work
 - Windows 10, cmd, folder `D:\CodeProjects\ldr-preorder`, runs on `localhost:3000`.
@@ -12,7 +12,7 @@ Owner: Almira. Booth LDR (Lapak Dompet keRing), Comifuro 24 (15-16 May 2027), ab
 - Her copies of files can differ from the last zip (she edits some herself, for example the landing page), so ask for the current file before changing it.
 
 ## Status
-Steps 1 to 7 and 7d to 7g built. 1 to 5, 6a and 6b tested (email: domain verified, Gmail delivery test and DMARC done). 6c, step 7 and 7d to 7g are built and being tested by Almira; migrations 0008 and 0009 are run. 7d = admin home link, profile photo, "find us" text. 7e = Wikipedia-style about page. 7f = pickup "either day", PayPal removed. 7g = CSV and admin list for either day, docs v8. Next: **step 8** (testing and polish). Planned: cleanup SQL during step 8, step 9 template copy (see roadmap).
+Steps 1 to 7 and 7d to 7g built. 1 to 5, 6a and 6b tested (email: domain verified, Gmail delivery test and DMARC done). 6c, step 7 and 7d to 7g are built and being tested by Almira; migrations 0008 and 0009 are run. 7d = admin home link, profile photo, "find us" text. 7e = Wikipedia-style about page. 7f = pickup "either day", PayPal removed. 7g = CSV and admin list for either day, docs v8. **8a and 8a-2 built (9 Dec):** owner is view only (migration `0010_owner_read_only.sql`, `getEditContext` in `lib/admin/context.ts`, owner sees orders, order details and CSV only, no Products or Settings links, no action buttons, server actions refuse). 0010 must be run before testing. **8b (9 Dec):** build error fixed (`useState<SettingsInitial["form"]>` in `settings-form.tsx`, because TS inferred a paypal-free array type from the filter); wipe and account SQL written in `supabase/maintenance/` (`check-data.sql`, `wipe-all-test-data.sql`, `add-accounts.sql`, `wipe-orders-only.sql`), not run yet; storage buckets are emptied by hand in the dashboard. 0010 is run. Next: **step 8** (testing and polish). Planned: cleanup SQL during step 8, step 9 template copy (see roadmap).
 
 ## Stack
 Next.js 16.5.0 (Turbopack, Cache Components on), React 19.3.1, Tailwind 4.3.3, Supabase (`@supabase/ssr`, `supabase-js`), zod 4, Vercel. Resend through plain `fetch` (no package). No other dependencies, avoid adding new ones.
@@ -40,7 +40,7 @@ Local `.env.local`: URL `http://localhost:3000`. Vercel: `https://ldr.alrm.my.id
 - Settings: one Save writes the member row first, then the form row (the open check reads booth number and hall). Database messages with code P0001 are shown to the member as they are. The QRIS image uploads and saves at once.
 - Social accounts: use `lib/social.ts` everywhere (about page in step 7 too). Buyer payment screen shows accounts with `pay` true.
 - Products: sort is renumbered 10, 20, 30... by category block (`renumber` in `products/actions.ts`); categories follow their first product. If the public menu orders categories differently, check `product-picker.tsx`.
-- Questions: the editor saves the full resolved list; `normalizeQuestions` forces built-ins (name, email, pickup day, product menu) back to their defaults. Preview is `?preview=1` on the public form, allowed only for a logged-in member of that form or the owner (`canPreview`), and the form never calls `placeOrder` in preview.
+- Questions: the editor saves the full resolved list; `normalizeQuestions` forces built-ins (name, email, pickup day, product menu) back to their defaults. Preview is `?preview=1` on the public form, allowed only for a logged-in member of that form or the owner (`canPreview`, read only, never saves), and the form never calls `placeOrder` in preview.
 - Styles (step 7): a preset is a file in `lib/styles/` registered in `lib/styles/index.ts`. Tokens `surfaceFilter`, `shadow`, `primaryImage` are optional and applied by CSS in `globals.css` (`.themed .bg-surface`, `.themed .bg-primary`), so components need no change. Public pages wrap content in `ThemedShell` (`components/themed-shell.tsx`) with `buildTheme(boothCode, memberCode, memberOverrides)` from `lib/styles/overrides.ts` (member code wins over booth code; overrides sit on top; a background image removes the preset pattern). `.themed` has `isolation: isolate` and the image is a fixed `.themed-bg` layer behind content. `styleVars`/`getStyle` still exist for the raw preset. The invoice and admin are not themed.
 - Member style data (`members.style_code`, `members.style_overrides`) is not in the `public_members` view: the form page reads it with the service client in `getFormPage`. The order page reads it in `getOrderByToken`.
 - Overrides are validated by `overridesSchema` (zod): hex colours, radius choice (sharp, soft, round, pill), `bgImage` path `<member_id>/<file>`, overlay mode and strength. The server action `saveStyle` also checks the image path starts with the member's id. Background images are compressed in the browser (own canvas code in `style-form.tsx`, not `compress.ts`) and uploaded straight to `member-backgrounds`.
@@ -69,7 +69,7 @@ Local `.env.local`: URL `http://localhost:3000`. Vercel: `https://ldr.alrm.my.id
 - `lib/email/`: `send.ts` (sendEmail, siteUrl), `templates.ts`, `notify.ts` (notifyOrderPlaced, notifyStatusChanged)
 - `lib/styles/`: `index.ts` (registry, getStyle, styleList, styleVars), `default.ts`, `sage-dots.ts`, `frutiger-aero.ts`, `types.ts`, `overrides.ts` (overridesSchema, parseOverrides, buildTheme, contrast, COLOR_KEYS, RADIUS_CHOICES, bgPublicUrl), `data.ts` (getBoothStyleCode)
 - `lib/supabase/`: `server.ts`, `client.ts` (browser), `admin.ts` (service), `public.ts` (anon, no cookies)
-- `supabase/migrations/`: `0001_foundation.sql`, `0002_social_pay.sql`, `0003_grants.sql`, `0004_open_check_social.sql` (superseded), `0005_social_accounts.sql`, `0006_member_create_form.sql` (optional, only if members cannot create their form), `0007_member_style.sql` (members style columns, `member-backgrounds` bucket, `owns_member_path`), `0008_member_profile.sql` (members `avatar_path`, `find_us`, `member-avatars` bucket), `0009_pickup_either_no_paypal.sql` (orders pickup_day allows 0, PayPal removed from forms); `supabase/dev/seed-test-form.sql`
+- `supabase/migrations/`: `0001_foundation.sql`, `0002_social_pay.sql`, `0003_grants.sql`, `0004_open_check_social.sql` (superseded), `0005_social_accounts.sql`, `0006_member_create_form.sql` (superseded by 0010), `0007_member_style.sql` (members style columns, `member-backgrounds` bucket, `owns_member_path`), `0008_member_profile.sql` (members `avatar_path`, `find_us`, `member-avatars` bucket), `0009_pickup_either_no_paypal.sql` (orders pickup_day allows 0, PayPal removed from forms), `0010_owner_read_only.sql` (owner view only, members create their own form); `supabase/dev/seed-test-form.sql`
 - `docs/`: design doc, roadmap, this file
 
 ## Database cheat sheet
@@ -85,23 +85,23 @@ Enums: `payment_mode` = qris, paypal (retired), whatsapp, social. `order_status`
 - **order_events**: order_id, from_status, to_status, note_for_buyer, actor_id, created_at
 - **email_log**: order_id, type, sent_at, result
 
-Helpers: `is_owner()`, `owns_form(uuid)`, `owns_order(uuid)`, `owns_form_path(text)`. Triggers: `members_guard` (members cannot change booth_id, user_id, slug), `forms_guard` (cannot move a form), `forms_open_check` (cannot open a form unless a payment mode is set and each enabled mode has its data, plus booth number and hall; social mode needs at least one account in `members.social_links` with `pay` true; raises readable messages, SQLSTATE P0001).
+Helpers: `is_owner()`, `owns_member(uuid)`, `owns_form(uuid)` (strict: only the member, used for writes), `owns_order(uuid)` (strict), `owns_form_path(text)` (strict), `owns_member_path(text)` (strict), and for owner reads `can_see_form(uuid)`, `can_see_order(uuid)`, `can_see_form_path(text)`. Triggers: `members_guard` (members cannot change booth_id, user_id, slug), `forms_guard` (cannot move a form), `forms_open_check` (cannot open a form unless a payment mode is set and each enabled mode has its data, plus booth number and hall; social mode needs at least one account in `members.social_links` with `pay` true; raises readable messages, SQLSTATE P0001).
 Public views for buyers: `public_members`, `public_forms` (no payment details), `public_products`.
-Grants (0003): members, forms, products full CRUD for `authenticated` (row rules limit to own rows, owner sees all); orders update only `status, picked_up, internal_note`; service role everything.
-Storage buckets: `product-photos` (public, 2 MB), `qris-images` (public, 3 MB), `payment-proofs` (private, 5 MB), `member-backgrounds` (public, 2 MB), `member-avatars` (public, 1 MB). Paths start with the form id (`<form_id>/<file>`), except `member-backgrounds` and `member-avatars`, which start with the member id. Write policies use `owns_form_path(name)` and `owns_member_path(name)`. Images: webp, jpeg, png.
+Grants (0003): members, forms, products full CRUD for `authenticated` (row rules limit writes to own rows; since 0010 the owner can only read, and no login can insert or delete members or booths); orders update only `status, picked_up, internal_note`; service role everything.
+Storage buckets: `product-photos` (public, 2 MB), `qris-images` (public, 3 MB), `payment-proofs` (private, 5 MB), `member-backgrounds` (public, 2 MB), `member-avatars` (public, 1 MB). Paths start with the form id (`<form_id>/<file>`), except `member-backgrounds` and `member-avatars`, which start with the member id. Write policies use `owns_form_path(name)` and `owns_member_path(name)`; the owner may only read payment proofs (`can_see_form_path`). Images: webp, jpeg, png.
 
 ## Next: step 8 (testing and polish)
-Plan (see the roadmap for the checklist): Almira and the members test the whole flow on phones; we fix bugs and polish, write the cleanup SQL (remove all test data including `member-avatars` and `member-backgrounds` files, re-add the owner and member accounts), then step 9 (template copy). Code starts only on "go code".
+Plan (see the roadmap for the checklist): Almira and the members test the whole flow on phones; we fix bugs and polish, write the cleanup SQL (remove all test data including `member-avatars` and `member-backgrounds` files, re-add the owner and member accounts; members and owners are created from the SQL editor), then step 9 (template copy). Code starts only on "go code".
 
 **Upload for step 8:** this file, the design doc, the roadmap, and only the files of whatever bug or screen is being fixed (ask for them when needed). Paste exact error messages and, for style problems, a phone screenshot and the member's style code.
 
-**Migrations run on the dev database:** 0001 to 0005, 0007, 0008, 0009 (0006 only if members cannot create their form).
+**Migrations run on the dev database:** 0001 to 0005, 0007, 0008, 0009, 0010 (0006 is superseded by 0010).
 
 **Still untested (check first):** step 7 and 7d to 7g on a phone: `/`, `/about/[slug]`, `/form/[slug]?preview=1`, an order page, `/admin/style`, profile photo upload and "find us" text in settings, an order with "Either day (undecided)" (order page, invoice, emails, admin order page, admin filter, CSV), settings without PayPal, `public/email-banner.png` and `public/email-logo.png` showing in a real email.
 
 ## Open items
 - Is mid-January the app-ready date or the form close date?
-- Before step 8 ends: cleanup SQL (remove all test data) and a guide to re-add the owner and member accounts. Step 9: template copy for other booths, plus the leftovers list in the roadmap (PayPal, unused CSS, Tenor GIFs, `lib/landing.ts`).
+- Before step 8 ends: run the wipe SQL, add the real accounts (files written in 8b). Step 9: template copy for other booths, plus the leftovers list in the roadmap (PayPal, unused CSS, Tenor GIFs, `lib/landing.ts`).
 - Old social payment values (`social_pay_*`) are not migrated; re-add them as accounts in Settings.
 - Email banner and logo file names and types are assumed (`.png`); change the constants in `lib/email/templates.ts` if not.
 - Not built, maybe later: per-member fonts, member-picked patterns, themed invoice, profile photo on the form page, "either day" orders counted under a day filter.

@@ -47,7 +47,7 @@ export function SettingsForm({ initial }: { initial: SettingsInitial }) {
   const [p, setP] = useState(initial.profile);
   const [c, setC] = useState(initial.contacts);
   // PayPal is retired: drop it from older saved forms so the next Save removes it.
-  const [f, setF] = useState({
+  const [f, setF] = useState<SettingsInitial["form"]>({
     ...initial.form,
     payment_modes: initial.form.payment_modes.filter((m) => m !== "paypal"),
   });

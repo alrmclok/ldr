@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getAdminContext } from "@/lib/admin/context";
+import { VIEW_ONLY, getEditContext } from "@/lib/admin/context";
 import { safeUrl } from "@/lib/format";
 import { EMAIL_RE } from "@/lib/forms/rules";
 import { PLATFORM_INFO, normalizeAccount, type SocialLink } from "@/lib/social";
@@ -54,7 +54,10 @@ export async function saveSettings(raw: unknown): Promise<Result> {
     links.push({ platform: l.platform, handle: n.handle, url: n.url, pay: l.pay });
   }
 
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase, member } = ctx;
+  if (member.id !== memberId) return fail("You can only change your own settings.");
 
   // Row rules hide other members' rows, so a miss here also means "not yours".
   const { data: m } = await supabase
@@ -127,7 +130,9 @@ export async function saveQrisPath(formId: string, path: string): Promise<Result
   if (!/^[0-9a-f-]{36}$/i.test(formId) || !path.startsWith(`${formId}/`) || path.includes("..")) {
     return fail("That file path is not valid.");
   }
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   const { data, error } = await supabase
     .from("forms")
     .update({ qris_path: path })

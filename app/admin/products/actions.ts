@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { getAdminContext } from "@/lib/admin/context";
+import { VIEW_ONLY, getAdminContext, getEditContext } from "@/lib/admin/context";
 import { MAX_NEW_PRODUCTS, newProductSchema, productFields } from "@/lib/admin/products";
 
 type Db = Awaited<ReturnType<typeof getAdminContext>>["supabase"];
@@ -78,7 +78,9 @@ export async function createProducts(formId: string, raw: unknown): Promise<Resu
     return fail("A photo path is not valid.");
   }
 
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   // Row rules hide other members' forms, so a miss also means "not yours".
   const { data: f } = await supabase.from("forms").select("id").eq("id", formId).maybeSingle();
   if (!f) return fail("Could not find that form.");
@@ -96,7 +98,9 @@ export async function updateProduct(id: string, raw: unknown): Promise<Result> {
   if (!UUID.test(id)) return fail("That product was not found.");
   const parsed = productFields.safeParse(raw);
   if (!parsed.success) return fail(parsed.error.issues[0]?.message ?? "Please check the product.");
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   const { data, error } = await supabase
     .from("products")
     .update(parsed.data)
@@ -112,7 +116,9 @@ export async function updateProduct(id: string, raw: unknown): Promise<Result> {
 
 export async function setSoldOut(id: string, soldOut: boolean): Promise<Result> {
   if (!UUID.test(id)) return fail("That product was not found.");
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   const { data, error } = await supabase
     .from("products")
     .update({ sold_out: soldOut === true })
@@ -125,7 +131,9 @@ export async function setSoldOut(id: string, soldOut: boolean): Promise<Result> 
 
 export async function setProductPhoto(id: string, path: string): Promise<Result> {
   if (!UUID.test(id)) return fail("That product was not found.");
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   const { data: cur } = await supabase
     .from("products")
     .select("id, form_id, photo_path")
@@ -144,7 +152,9 @@ export async function setProductPhoto(id: string, path: string): Promise<Result>
 
 export async function deleteProduct(id: string): Promise<Result> {
   if (!UUID.test(id)) return fail("That product was not found.");
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   const { data: cur } = await supabase
     .from("products")
     .select("id, form_id, photo_path")
@@ -164,7 +174,9 @@ export async function deleteProduct(id: string): Promise<Result> {
 
 export async function moveProduct(id: string, dir: "up" | "down"): Promise<Result> {
   if (!UUID.test(id)) return fail("That product was not found.");
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   const { data: cur } = await supabase
     .from("products")
     .select("id, form_id, category")
@@ -186,7 +198,9 @@ export async function moveProduct(id: string, dir: "up" | "down"): Promise<Resul
 
 export async function moveCategory(formId: string, category: string, dir: "up" | "down"): Promise<Result> {
   if (!UUID.test(formId)) return fail("That form was not found.");
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   const groups = groupRows(await loadRows(supabase, formId));
   const keys = [...groups.keys()];
   const i = keys.indexOf(category);

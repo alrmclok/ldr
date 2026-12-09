@@ -8,9 +8,12 @@ const nav =
 export function AdminHeader({
   who,
   back,
+  viewOnly,
 }: {
   who: string;
   back?: { href: string; label: string };
+  // Owner-only logins are view only: no Products or Settings links.
+  viewOnly?: boolean;
 }) {
   return (
     <header className="sticky top-0 z-10 border-b border-line bg-surface">
@@ -39,6 +42,7 @@ export function AdminHeader({
         </div>
 
         {/* Right on desktop / Bottom row on mobile: Nav links */}
+        {(back || !viewOnly) && (
         <nav
           aria-label="Admin navigation"
           className="order-3 flex w-full items-center gap-2 overflow-x-auto pt-1 sm:order-none sm:w-auto sm:pt-0"
@@ -58,6 +62,7 @@ export function AdminHeader({
             </Link>
           )}
         </nav>
+        )}
 
         {/* Top-right: Always visible Log out */}
         <form action={logout} className="shrink-0">

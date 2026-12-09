@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getAdminContext } from "@/lib/admin/context";
+import { VIEW_ONLY, getEditContext } from "@/lib/admin/context";
 import { normalizeQuestions } from "@/lib/admin/questions";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -15,10 +15,13 @@ function dbError(e: { message: string; code?: string }) {
     : "Something went wrong while saving. Please try again.";
 }
 
-// A member creates their own form. The owner can do it for any member.
+// A member creates their own form. The owner login is view only and cannot.
 export async function createForm(memberId: string): Promise<Result> {
   if (!UUID.test(memberId)) return fail("That member was not found.");
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase, member } = ctx;
+  if (member.id !== memberId) return fail("You can only create your own form.");
 
   const { data: m } = await supabase.from("members").select("id, name").eq("id", memberId).maybeSingle();
   if (!m) return fail("Could not find that member.");
@@ -33,7 +36,7 @@ export async function createForm(memberId: string): Promise<Result> {
     return fail(
       process.env.NODE_ENV === "development"
         ? error.message
-        : "Could not create the form. Please ask the owner to create it.",
+        : "Could not create the form. Please ask whoever set up your account.",
     );
   }
   revalidatePath("/", "layout");
@@ -45,7 +48,9 @@ export async function saveQuestions(formId: string, raw: unknown): Promise<Resul
   const n = normalizeQuestions(raw);
   if (!n.ok) return fail(n.error);
 
-  const { supabase } = await getAdminContext();
+  const ctx = await getEditContext();
+  if (!ctx.ok) return fail(VIEW_ONLY);
+  const { supabase } = ctx;
   const { data, error } = await supabase
     .from("forms")
     .update({ questions: n.questions })

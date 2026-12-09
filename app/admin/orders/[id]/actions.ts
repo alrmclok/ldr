@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { VIEW_ONLY } from "@/lib/admin/context";
 import { notifyStatusChanged } from "@/lib/email/notify";
 import { ACTION_LABEL, type StatusTarget } from "@/lib/admin/constants";
 
@@ -24,9 +25,12 @@ async function start(orderId: string) {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Please log in again." } as const;
+  // Only a member changes orders. An owner-only login is view only.
+  const { data: me } = await supabase.from("members").select("id").eq("user_id", user.id).maybeSingle();
+  if (!me) return { ok: false, error: VIEW_ONLY } as const;
   const { data: order, error } = await supabase
     .from("orders")
-    .select("id, status, picked_up")
+    .select("id, status, picked_up, forms(member_id)")
     .eq("id", orderId)
     .maybeSingle();
   if (error) {
@@ -34,6 +38,8 @@ async function start(orderId: string) {
     return { ok: false, error: dbMsg(error.message) } as const;
   }
   if (!order) return { ok: false, error: "This order could not be found." } as const;
+  const formMember = (order as unknown as { forms: { member_id: string } | null }).forms?.member_id;
+  if (formMember !== me.id) return { ok: false, error: VIEW_ONLY } as const;
   return { ok: true, supabase, user, order } as const;
 }
 
@@ -88,11 +94,12 @@ export async function setPickedUp(orderId: string, value: boolean): Promise<Resu
   const { supabase, order } = ctx;
   if (value && order.status !== "approved") return fail("Only approved orders can be marked as picked up.");
 
-  const { error } = await supabase.from("orders").update({ picked_up: value }).eq("id", orderId);
+  const { data, error } = await supabase.from("orders").update({ picked_up: value }).eq("id", orderId).select("id");
   if (error) {
     console.error("setPickedUp failed", error);
     return fail(dbMsg(error.message));
   }
+  if (!data?.length) return fail(VIEW_ONLY); // no row changed: the row rules said no
   refresh(orderId);
   return { ok: true };
 }
@@ -100,14 +107,16 @@ export async function setPickedUp(orderId: string, value: boolean): Promise<Resu
 export async function saveInternalNote(orderId: string, note: string): Promise<Result> {
   const ctx = await start(orderId);
   if (!ctx.ok) return fail(ctx.error);
-  const { error } = await ctx.supabase
+  const { data, error } = await ctx.supabase
     .from("orders")
     .update({ internal_note: note.trim().slice(0, 1000) })
-    .eq("id", orderId);
+    .eq("id", orderId)
+    .select("id");
   if (error) {
     console.error("saveInternalNote failed", error);
     return fail(dbMsg(error.message));
   }
+  if (!data?.length) return fail(VIEW_ONLY); // no row changed: the row rules said no
   refresh(orderId);
   return { ok: true };
 }

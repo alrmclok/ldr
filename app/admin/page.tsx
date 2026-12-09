@@ -52,7 +52,7 @@ function href(current: Record<string, string>, override: Record<string, string>)
 async function Dashboard({ searchParams }: { searchParams: Search }) {
   await connection(); // we read the current time below, so this part renders per request
   const sp = await searchParams;
-  const { supabase, isOwner, member, who } = await getAdminContext();
+  const { supabase, isOwner, member, readOnly, who } = await getAdminContext();
 
   const status = (STATUS_ORDER as readonly string[]).includes(one(sp.status)) ? one(sp.status) : "";
   const day = ["0", "1", "2"].includes(one(sp.day)) ? one(sp.day) : "";
@@ -66,9 +66,9 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
   if (!isOwner && !member) {
     return (
       <>
-        <AdminHeader who={who} />
+        <AdminHeader who={who} viewOnly={readOnly} />
         <main className="mx-auto max-w-md p-6 text-sm text-muted">
-          This account is not linked to a member yet. Ask the owner to link it.
+          This account is not linked to a member yet. Ask whoever set up your account to link it.
         </main>
       </>
     );
@@ -92,7 +92,7 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
   if (ordersRes.error) {
     return (
       <>
-        <AdminHeader who={who} />
+        <AdminHeader who={who} viewOnly={readOnly} />
         <main className="mx-auto max-w-md p-6 text-sm text-red-700">
           Could not load orders: {ordersRes.error.message}
         </main>
@@ -127,7 +127,7 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
 
   return (
     <>
-      <AdminHeader who={who} />
+      <AdminHeader who={who} viewOnly={readOnly} />
       <main className="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-2xl font-semibold">Orders</h1>
@@ -142,6 +142,13 @@ async function Dashboard({ searchParams }: { searchParams: Search }) {
             </a>
           </div>
         </div>
+
+        {readOnly && (
+          <p className="rounded-card border border-line bg-surface p-3 text-sm text-muted">
+            View only: you can see every member&apos;s orders and export them, but only a member can approve, reject or
+            change an order.
+          </p>
+        )}
 
         <form action="/admin" className="grid grid-cols-2 gap-2 md:grid-cols-6">
           {status && <input type="hidden" name="status" value={status} />}

@@ -8,31 +8,20 @@ import { CreateFormButton } from "../create-form-button";
 import { MemberTabs } from "../member-tabs";
 import { SettingsForm } from "./settings-form";
 
-export default function SettingsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ member?: string }>;
-}) {
+export default function SettingsPage() {
   return (
     <Suspense fallback={<p className="p-6 text-sm text-muted">Loading…</p>}>
-      <SettingsInner searchParams={searchParams} />
+      <SettingsInner />
     </Suspense>
   );
 }
 
-async function SettingsInner({ searchParams }: { searchParams: Promise<{ member?: string }> }) {
+async function SettingsInner() {
   await connection();
-  const { member: pick } = await searchParams;
-  const { supabase, isOwner, member, who } = await getAdminContext();
+  const { supabase, member, readOnly, who } = await getAdminContext();
 
-  let memberId: string | null = member?.id ?? null;
-  let members: { id: string; name: string }[] = [];
-  if (isOwner) {
-    const { data } = await supabase.from("members").select("id, name").order("name");
-    members = data ?? [];
-    memberId = members.find((m) => m.id === pick)?.id ?? member?.id ?? members[0]?.id ?? null;
-  }
-
+  // Each member edits only their own settings. Owner logins are view only and have no settings page.
+  const memberId = member?.id ?? null;
   const [m, f] = memberId
     ? await Promise.all([
         supabase
@@ -58,44 +47,31 @@ async function SettingsInner({ searchParams }: { searchParams: Promise<{ member?
       <main className="mx-auto max-w-2xl space-y-4 px-4 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-lg font-semibold">Settings{m ? `: ${m.name}` : ""}</h1>
-          {memberId && memberId === member?.id && (
+          {m && (
             <Link href="/admin/style" className="rounded-card border border-line px-3 py-1.5 text-sm">
               Page style
             </Link>
           )}
         </div>
-        <MemberTabs current="settings" memberId={memberId} formId={f?.id} />
 
-        {isOwner && members.length > 1 && (
-          <nav className="flex flex-wrap gap-2" aria-label="Choose member">
-            {members.map((x) => (
-              <Link
-                key={x.id}
-                href={`/admin/settings?member=${x.id}`}
-                aria-current={x.id === memberId ? "page" : undefined}
-                className={
-                  x.id === memberId
-                    ? "rounded-card bg-primary px-3 py-1.5 text-sm text-primary-fg"
-                    : "rounded-card border border-line px-3 py-1.5 text-sm"
-                }
-              >
-                {x.name}
-              </Link>
-            ))}
-          </nav>
-        )}
-
-        {!memberId || !m ? (
+        {readOnly || !memberId || !m ? (
           <p className="text-sm text-muted">
-            This account is not linked to a member yet. Ask the owner to set it up.
+            {readOnly
+              ? "This is a view-only account. Settings are edited by each member from their own login."
+              : "This account is not linked to a member yet. Ask whoever set up your account to link it."}
           </p>
-        ) : !f ? (
-          <div className="space-y-2">
-            <p className="text-sm text-muted">There is no form yet. Create it, then fill in the settings.</p>
-            <CreateFormButton memberId={memberId} />
-          </div>
         ) : (
-          <SettingsForm key={memberId} initial={buildInitial(m, f)} />
+          <>
+            <MemberTabs current="settings" memberId={memberId} formId={f?.id} />
+            {!f ? (
+              <div className="space-y-2">
+                <p className="text-sm text-muted">There is no form yet. Create it, then fill in the settings.</p>
+                <CreateFormButton memberId={memberId} />
+              </div>
+            ) : (
+              <SettingsForm key={memberId} initial={buildInitial(m, f)} />
+            )}
+          </>
         )}
       </main>
     </>

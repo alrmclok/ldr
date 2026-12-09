@@ -1,13 +1,15 @@
 # LDR Pre-Order Form: Design Doc
 
 Booth: **LDR (Lapak Dompet keRing)**
-By Almira. Draft v8, 8 Dec 2026. Code started (steps 1 to 7 and 7d to 7g built).
+By Almira. Draft v9, 9 Dec 2026. Code started (steps 1 to 7, 7d to 7g and 8a built).
+
+**Changes in v9:** the owner is now the booth leader and a **view-only** role (Almira is the developer, not the owner). Only a member's own login can write: edit settings, products, questions and style, create their own form, approve, reject or cancel their orders, mark picked up, write notes. The owner sees every member's orders, order details (buyer details, proofs, notes, history) and the CSV, and nothing else: no Settings or Products pages, no buttons. This is enforced in the database (migration `0010_owner_read_only.sql`: strict `owns_form`, `owns_member_path`; new `can_see_form`, `can_see_order`, `can_see_form_path` for reads; no owner write on members, forms, products, orders, booths or storage) and repeated in the server actions. Members, owners and booths are created from the SQL editor only. A booth leader who also sells uses two logins: a member login and an owner login (the owner login has no form, gets no emails, and may use a plus-address or fake email). Order and notification emails go to the contact email a member sets in Settings (with consent), not to the login email.
 
 **Changes in v8:** PayPal is dropped (hidden from settings, removed from forms by migration 0009; the enum value and column stay). Pickup day can be `0` = "Either day (undecided)" when the form offers both days: the buyer sorts the day out with the booth outside the app (section 5, 9). Members have a profile photo (bucket `member-avatars`) and a free-text "where to find us" line, both set in a "Public profile" card on the settings page. `/about/[name]` is now a Wikipedia-style article (fixed look, not member-styled); `/` is Almira's own Wikipedia-style joke page. CSV and the admin orders list show the either-day option. Email deliverability test and DMARC are done.
 
 **Changes in v7:** step 7 built. New style `frutiger-aero` (glass cards, glossy buttons, bubbles) with three new optional style tokens. Each member can pick a style preset, override single colours and the corner roundness, and add a background image (section 11); edited at `/admin/style`, opened from a "Page style" button on the settings page. The booth landing page `/` and the member page `/about/[name]` are built. Public form and order pages use the member's style. Form and order pages have a home link. Emails show a banner (3:1) and a logo (1:1) from `/public`.
 
-**Changes in v6:** question editor built (6c) at `/admin/forms/[id]`: add, edit, reorder, duplicate, delete, required; built-in questions can be renamed but not removed; choice questions have an option editor. Preview mode: `/form/[name]?preview=1` for the logged-in member or owner, works even when the form is closed, never saves an order. Each member creates their own form with a button (the owner can do it for a member). A small tab bar links Settings, Products and Questions.
+**Changes in v6:** question editor built (6c) at `/admin/forms/[id]`: add, edit, reorder, duplicate, delete, required; built-in questions can be renamed but not removed; choice questions have an option editor. Preview mode: `/form/[name]?preview=1` for the logged-in member or owner, works even when the form is closed, never saves an order. Each member creates their own form with a button (since v9 only the member can). A small tab bar links Settings, Products and Questions.
 
 **Changes in v5:** settings page built (6a): one Save for profile, contact channels, form settings and payment; QRIS uploads straight away. Social media is now a list of accounts per member (Instagram, X / Twitter, TikTok, Facebook, Threads, Bluesky, Other), each with a "buyers can pay / DM me here" tick. Social payment shows every ticked account to the buyer. The single social payment name and link on the form is gone. Product management built (6b, section 7). Step 9 added: a clean template copy for other booths (section 15).
 
@@ -31,7 +33,7 @@ Language: English. Mobile-first, since most buyers open it from a phone.
 - Checkout with payment mode choice, payment proof upload, invoice, live status link
 - Member admin: orders list, approve / reject / cancel with note, CSV export
 - Form builder: add, edit, reorder, duplicate, delete questions; required toggle
-- Owner account that sees everything
+- Owner account (view only) that sees every member's orders
 - Preview mode
 - Emails: order placed, approved, rejected, cancelled
 - Style codes (hardcoded presets) plus per-member colour overrides, corner choice and background image
@@ -54,9 +56,10 @@ Language: English. Mobile-first, since most buyers open it from a phone.
 |---|---|
 | Buyer (no account) | Fill a form, place an order, open their order via the secret status link |
 | Member | Log in, edit their own forms, products, payment setup, about page; see and manage only their own orders |
-| Owner (Almira) | Everything a member can do, for all members; create member accounts and forms |
+| Owner (booth leader) | View only: every member's orders, order details and CSV. Cannot edit or approve anything. A leader who also sells has a separate member login |
+| Developer (Almira) | Not an app role. Creates members and owners in the SQL editor and has technical access through Supabase and Vercel. For debugging uses a fake member account, or a member's own login after asking |
 
-Member accounts are created by the owner by hand (Supabase Auth, email + password). No public signup. Access is enforced in the database with row rules: a member can only read and write rows tied to their own member id; the owner role bypasses this.
+Member and owner accounts are created by the developer by hand (Supabase Auth, email + password, then a row in `members` or `owners` from the SQL editor). No public signup. Access is enforced in the database with row rules: a member can only read and write rows tied to their own member id; the owner role can only read.
 
 ## 4. Pages
 
@@ -67,11 +70,11 @@ Member accounts are created by the owner by hand (Supabase Auth, email + passwor
 | `/form/[name]` | The pre-order form |
 | `/order/[token]` | Order status page and invoice (secret token, not the order id) |
 | `/admin` | Member dashboard: orders |
-| `/admin/settings` | Profile, social accounts, contact channels, form settings, payment setup (owner can pick a member) |
-| `/admin/forms/[id]` | Question editor and link to preview (owner can reach any form) |
-| `/admin/products` | Product management: add, edit, photos, categories, order (owner can pick a member) |
+| `/admin/settings` | Profile, social accounts, contact channels, form settings, payment setup (members only; owner logins see a view-only note) |
+| `/admin/forms/[id]` | Question editor and link to preview (own form only; the owner sees a read-only list) |
+| `/admin/products` | Product management: add, edit, photos, categories, order (members only; owner logins see a view-only note) |
 | `/admin/style` | Page style: preset, colour overrides, corners, background image, live preview (own member only; button on the settings page) |
-| `/admin/orders/[id]` | Order detail: items, proof, answers, actions |
+| `/admin/orders/[id]` | Order detail: items, proof, answers, actions (actions only for the form's own member; the owner sees the same details without buttons) |
 | `/admin/login` | Login |
 
 `[name]` is the member's name (a slug). Closed forms still show a friendly "this form is closed" page.
@@ -209,12 +212,12 @@ Rules:
 ## 12. Security and privacy
 
 - Status link uses a long random token, never a guessable order id.
-- Payment proofs go to a private Supabase storage bucket, readable only by the owning member and the owner. Limit file size (a few MB) and type (images only).
+- Payment proofs go to a private Supabase storage bucket, readable only by the owning member and the owner (view only). Limit file size (a few MB) and type (images only).
 - Spam protection on the public form: hidden honeypot field, rate limiting by IP.
 - Server decides whether the form is open, using the server clock, not the buyer's device.
-- Buyer contact details are visible only to that member and the owner. Only collect the channels the buyer chose.
-- Background images: public bucket `member-backgrounds`, 2 MB, images only, path starts with the member id; only that member and the owner can write. Style overrides are stored as checked values only (hex colours, a corner choice, an image path), never raw CSS.
-- Profile photos: public bucket `member-avatars`, 1 MB, images only, path starts with the member id; only that member and the owner can write. The browser crops to a square and shrinks to 512 px before upload.
+- Buyer contact details are visible only to that member and the owner (view only). Members should be told this, and that the developer has technical access. Only collect the channels the buyer chose.
+- Background images: public bucket `member-backgrounds`, 2 MB, images only, path starts with the member id; only that member can write. Style overrides are stored as checked values only (hex colours, a corner choice, an image path), never raw CSS.
+- Profile photos: public bucket `member-avatars`, 1 MB, images only, path starts with the member id; only that member can write. The browser crops to a square and shrinks to 512 px before upload.
 - No card details are ever collected.
 
 ## 13. Risks and watch-outs
@@ -240,7 +243,7 @@ Rules:
 Plan: one copy of the app per booth (own Vercel project, own Supabase project, own domain and email sender), made from a clean template. This keeps booths isolated and avoids multi-tenant rules.
 
 - **Wipe data:** one SQL script removes orders, proofs, events, email log, test uploads, test members and forms.
-- **Bootstrap:** a small SQL file with placeholders (booth name, slug, style code, owner email) creates the booth row and links the owner.
+- **Bootstrap:** a small SQL file with placeholders (booth name, slug, style code, owner email) creates the booth row and links the owner (a view-only login).
 - **Migrations** run as they are on a fresh Supabase project.
 - **LDR-specific bits to generalise once:** `lib/site.ts` wording, domain and `EMAIL_FROM` env vars, the `sage-dots` and `frutiger-aero` styles and the default style code, the email banner and logo files in `/public`, event dates in labels, the `ldr` slug in migration 0002 and `supabase/dev/seed-test-form.sql` (dev only).
 - Rule while building: do not hardcode "LDR" in new code; use `lib/site.ts` or the booth row.
